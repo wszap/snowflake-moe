@@ -1,0 +1,152 @@
+[
+  {
+    "seed": 40,
+    "epochs": {
+      "affine": 160,
+      "dense": 160
+    },
+    "metrics": {
+      "affine": {
+        "hidden_rmse": 0.0029788016962797375,
+        "observed_rmse": 0.007089618937573853,
+        "batch_ms": 0.9624999947845936,
+        "min_amount": 0.10791654453357771,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "dense": {
+        "hidden_rmse": 0.003560251325646346,
+        "observed_rmse": 0.013370285726700326,
+        "batch_ms": 1.0232999920845032,
+        "min_amount": 0.10791654453357771,
+        "mass_drift": 5.329070518200751e-15
+      },
+      "fixed_gate": {
+        "hidden_rmse": 0.006958990857798991,
+        "observed_rmse": 0.026335828519686178,
+        "batch_ms": 0.9857998229563236,
+        "min_amount": 0.10791654453357771,
+        "mass_drift": 3.552713678800501e-15
+      }
+    }
+  },
+  {
+    "seed": 41,
+    "epochs": {
+      "affine": 160,
+      "dense": 160
+    },
+    "metrics": {
+      "affine": {
+        "hidden_rmse": 0.004000420848421619,
+        "observed_rmse": 0.008591438361508276,
+        "batch_ms": 1.0316998232156038,
+        "min_amount": 0.10597444964026928,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "dense": {
+        "hidden_rmse": 0.0026454621610652296,
+        "observed_rmse": 0.013943794207932776,
+        "batch_ms": 0.973300077021122,
+        "min_amount": 0.10597444964026928,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "fixed_gate": {
+        "hidden_rmse": 0.005644594413323493,
+        "observed_rmse": 0.018663855900402457,
+        "batch_ms": 1.0037999600172043,
+        "min_amount": 0.10597444964026928,
+        "mass_drift": 3.552713678800501e-15
+      }
+    }
+  },
+  {
+    "seed": 42,
+    "epochs": {
+      "affine": 160,
+      "dense": 160
+    },
+    "metrics": {
+      "affine": {
+        "hidden_rmse": 0.003896100680069131,
+        "observed_rmse": 0.010774165497843638,
+        "batch_ms": 0.9310999885201454,
+        "min_amount": 0.10082677025506695,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "dense": {
+        "hidden_rmse": 0.012190897180478714,
+        "observed_rmse": 0.02024117753663252,
+        "batch_ms": 0.9049000218510628,
+        "min_amount": 0.10082677025506695,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "fixed_gate": {
+        "hidden_rmse": 0.011717885689221032,
+        "observed_rmse": 0.03428336260014623,
+        "batch_ms": 1.0268001351505518,
+        "min_amount": 0.10082677025506695,
+        "mass_drift": 3.552713678800501e-15
+      }
+    }
+  },
+  {
+    "seed": 43,
+    "epochs": {
+      "affine": 160,
+      "dense": 160
+    },
+    "metrics": {
+      "affine": {
+        "hidden_rmse": 0.0028817137032580626,
+        "observed_rmse": 0.005194452090142318,
+        "batch_ms": 0.9720001835376024,
+        "min_amount": 0.1033926221736286,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "dense": {
+        "hidden_rmse": 0.004437444622352564,
+        "observed_rmse": 0.014025292976146046,
+        "batch_ms": 0.9156998712569475,
+        "min_amount": 0.1033926221736286,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "fixed_gate": {
+        "hidden_rmse": 0.005700105013483997,
+        "observed_rmse": 0.018684617203907676,
+        "batch_ms": 1.0501998476684093,
+        "min_amount": 0.1033926221736286,
+        "mass_drift": 3.552713678800501e-15
+      }
+    }
+  },
+  {
+    "seed": 44,
+    "epochs": {
+      "affine": 160,
+      "dense": 160
+    },
+    "metrics": {
+      "affine": {
+        "hidden_rmse": 0.0026362831958476047,
+        "observed_rmse": 0.005144751541718799,
+        "batch_ms": 0.9880999568849802,
+        "min_amount": 0.10683100737625346,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "dense": {
+        "hidden_rmse": 0.0038594330204260716,
+        "observed_rmse": 0.010533136883491473,
+        "batch_ms": 0.9042001329362392,
+        "min_amount": 0.10683100737625346,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "fixed_gate": {
+        "hidden_rmse": 0.01286360505178436,
+        "observed_rmse": 0.041865886660467345,
+        "batch_ms": 0.9504000190645456,
+        "min_amount": 0.10683100737625346,
+        "mass_drift": 3.552713678800501e-15
+      }
+    }
+  }
+]
