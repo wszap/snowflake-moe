@@ -26,6 +26,9 @@ def path(y, theta):
         sign = VM.new_tensor([1., -1.]).repeat(N//2)
         allocation = 1 + theta[:,3:].double().tanh()*sign
         vmax = vmax * allocation / ((allocation*VM).sum(-1,keepdim=True)/VM.sum())
+    elif theta.shape[-1] == 3+N:
+        allocation = 1 + theta[:,3:].double()
+        vmax = vmax * allocation / ((allocation*VM).sum(-1,keepdim=True)/VM.sum())
     elif theta.shape[-1] != 3:
         raise ValueError("invalid number of kinetic corrections")
     capacity, half_saturation = VM*vmax, KM*km
@@ -49,14 +52,23 @@ def dataset(seed, size, *, test=False, law=second_law, obs=OBS, noise=.01):
     gold = np.stack([reference(y,p,1e-12) for y,p in zip(initial,truth)])
     if test:
         return x, torch.from_numpy(initial), torch.from_numpy(gold)
-    observed = gold[:, TIMES][:, :, obs]
+    observed = gold[:, TIMES]
+    if np.ndim(obs) == 2:
+        observed = np.take_along_axis(observed, np.asarray(obs)[:,None,:], axis=2)
+    else:
+        observed = observed[:,:,obs]
     noisy = observed + rng.normal(0., noise, observed.shape)
     return x, torch.from_numpy(initial), torch.from_numpy(noisy)
 
 
 def loss(model, data, obs=OBS):
-    x, y, noisy = data
-    return (path(y,model(x))[:, TIMES][:, :, obs]-noisy).square().mean()
+    x, y, noisy = data[:3]
+    predicted = path(y,model(x))[:, TIMES]
+    if len(data) == 4:
+        predicted = predicted.gather(2,data[3][:,None,:].expand(-1,len(TIMES),-1))
+    else:
+        predicted = predicted[:,:,obs]
+    return (predicted-noisy).square().mean()
 
 
 def train(model, data, validation, obs=OBS):

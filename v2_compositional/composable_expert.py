@@ -18,7 +18,7 @@
      out = base(x) + g · Σᵢ wᵢ · ( hᵢ @ E2ᵢ )
 
    ⇒ 数学恒等式：
-        Σᵢ wᵢ σ(xE1ᵢ)E2ᵢ  ≡  [σ(xE1₁), …, σ(xE1_k)] @ blkdiag(wᵢE2ᵢ)
+        Σᵢ wᵢ σ(xE1ᵢ)E2ᵢ  ≡  [σ(xE1₁), …, σ(xE1_k)] @ vstack(wᵢE2ᵢ)
      即“加权求和” ≡ “把 k 段隐层拼起来再投影”，拼后宽度 = k × h_cell。
      拼 k 个 = k 倍容量，随 k 线性增长。（verify 第①②条有数值证明）
 
@@ -47,7 +47,8 @@ class ComposableExpert(nn.Module):
                  hinge_mode="loss", hinge_start=0.8, hinge_coef=1.0,
                  hinge_low=0.3, hinge_low_coef=1.0, use_hinge_low=False,
                  sharp_warn=0.7, log_sharp=False,
-                 min_eff_organs=0, seed=0, mem_budget_mb=256.0):
+                 min_eff_organs=0, seed=0, mem_budget_mb=256.0,
+                 context_mode="direct"):
         super().__init__()
         self.d, self.n, self.h = d, n_organelles, h
         self.rank = rank                    # 仅为兼容旧签名，新版不再限制容量
@@ -68,6 +69,11 @@ class ComposableExpert(nn.Module):
         # 显存安全阀：一次性 gather 会形成 [C,k,d,h_cell]。
         # 超预算时自动改逐 slot 计算（峰值降为 1/k），使 chunk=1 也能跑。
         self.mem_budget_mb = float(mem_budget_mb)
+        if context_mode not in ("direct", "connected"):
+            raise ValueError("context_mode must be 'direct' or 'connected'")
+        # ``connected`` is retained for an ablation.  Its dense N x N graph
+        # construction is not part of the fast sparse-payload path.
+        self.context_mode = context_mode
 
         g = torch.Generator().manual_seed(seed)
 
@@ -139,8 +145,16 @@ class ComposableExpert(nn.Module):
     # ------------------------------------------------------------ 前向
     def forward(self, x, perm=None, force_mix=None):
         N, d = x.shape
-        c, cm = self.connect()
-        key = self.organelle_memory + c.T @ self.organelle_memory
+        if self.context_mode == "connected":
+            c, cm = self.connect()
+            key = self.organelle_memory + c.T @ self.organelle_memory
+        else:
+            # Avoid an all-pairs organelle graph for every token batch.  The
+            # router still scores all keys, but only the selected k payloads
+            # are materialised and evaluated below.
+            self.heal_term = None
+            key = self.organelle_memory
+            cm = {"context_mode": "direct"}
 
         xc = self._chunk_view(x)                      # [C, P, d]
         C, P, _ = xc.shape
@@ -211,6 +225,7 @@ class ComposableExpert(nn.Module):
                       "uniq_experts": float(uniq),
                       "composed_width": float(self.k * self.h_cell),
                       "lowmem_used": getattr(self, "_lowmem_used", False),
+                      "context_mode": self.context_mode,
                       "mem_need_mb": float(need)}
         return self.head(out.reshape(N, d)), {**self._diag, "wiring": wd}
 

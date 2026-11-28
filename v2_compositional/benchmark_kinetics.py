@@ -74,6 +74,11 @@ def rhs(log_correction):
         # Fixed synthetic reaction classes; conserve the sum of capacities.
         allocation = 1 + np.tanh(log_correction[3]) * np.where(np.arange(N)%2, -1, 1)
         vmax = vmax * allocation / np.average(allocation, weights=V)
+    elif len(log_correction) == 3+N:
+        allocation = 1 + np.asarray(log_correction[3:])
+        if np.any(allocation <= 0):
+            raise ValueError("reaction capacities must be positive")
+        vmax = vmax * allocation / np.average(allocation, weights=V)
     elif len(log_correction) != 3:
         raise ValueError("expected three kinetic corrections and optional allocation")
     def derivative(t, y):

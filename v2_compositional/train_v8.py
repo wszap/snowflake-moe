@@ -24,10 +24,11 @@ import time
 import torch
 import torch.nn.functional as F
 
-from train_v3 import load_data, evaluate
+from train_v3 import load_data, evaluate, configure_runtime, resolve_device
 from scaffold_v3 import leak_check
 from snowflake_v4 import SnowflakeLMV4
 from composable_expert import ComposableExpert
+from training_contract import comparison_contract, cosine_with_warmup
 
 
 def build_v8(a, vocab_size, device):
@@ -52,6 +53,7 @@ def build_v8(a, vocab_size, device):
                 min_eff_organs=0,
                 seed=a.seed * 1000 + li * 10 + ci,
                 mem_budget_mb=a.mem_budget,
+                context_mode=a.context_mode,
             ).to(device)
     return model
 
@@ -65,10 +67,14 @@ def main():
     ap.add_argument("--h", type=int, default=32)           # 共享基底宽度
     ap.add_argument("--h-cell", type=int, default=32)      # 每忆点隐层宽度
     ap.add_argument("--k", type=int, default=8)            # 拼几个
-    ap.add_argument("--chunk", type=int, default=32)       # 显存安全阀
+    ap.add_argument("--chunk", type=int, default=1,
+                    help="每 token 独立路由；大于 1 会改变任务定义，只用于速度消融")
     ap.add_argument("--mem-budget", type=float, default=256.0,
                         help="拼装显存预算(MB)，超出自动切逐slot；"
                              "想让每token独立选专家(chunk=1)时它会自动生效")
+    ap.add_argument("--context-mode", choices=["direct", "connected"],
+                    default="direct",
+                    help="direct 跳过每步 N² 器官图；connected 仅作旧机制消融")
     ap.add_argument("--n-cells", type=int, default=1)
     ap.add_argument("--seq-len", type=int, default=128)
     ap.add_argument("--bs", type=int, default=32)
@@ -80,6 +86,11 @@ def main():
     ap.add_argument("--shared-mult", type=int, default=4)
     ap.add_argument("--lr", type=float, default=3e-4)
     ap.add_argument("--max-steps", type=int, default=3000)
+    ap.add_argument("--warmup-steps", type=int, default=100)
+    ap.add_argument("--clip-grad-norm", type=float, default=0.0,
+                    help="0 表示关闭；仅在所有比较组同时启用时使用")
+    ap.add_argument("--aux-loss", action="store_true",
+                    help="启用连接图正则；公平主实验默认关闭")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--tag", default=None)
     ap.add_argument("--outdir", default="output/v8")
@@ -89,8 +100,10 @@ def main():
     ap.add_argument("--save-ckpt", default=None)
     a = ap.parse_args()
 
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    bf16 = (device == "cuda") and (not a.no_bf16)
+    device_obj = resolve_device("auto")
+    configure_runtime(device_obj, a.seed)
+    device = str(device_obj)
+    bf16 = (device_obj.type == "cuda") and (not a.no_bf16)
     max_steps = a.max_steps
     tag = a.tag or ("v8_k%d_hc%d_s%d" % (a.k, a.h_cell, a.seed))
 
@@ -119,13 +132,9 @@ def main():
             print("有泄漏，终止。")
             return
 
+    betas = (0.9, 0.95)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr,
-                            weight_decay=0.01, betas=(0.9, 0.95))
-    warm = max(1, max_steps // 10)
-
-    def lr_at(s):
-        w = min(s / max(warm, 1), 1.0)
-        return a.lr * (0.1 + 0.9 * (0.5 * (1 + math.cos(math.pi * w))))
+                            weight_decay=0.01, betas=betas)
 
     model.train()
     t0 = time.time()
@@ -133,7 +142,7 @@ def main():
     start_loss, final_loss = None, None
 
     for step in range(max_steps):
-        lr = lr_at(step)
+        lr = cosine_with_warmup(step, max_steps, a.lr, a.warmup_steps)
         for g in opt.param_groups:
             g["lr"] = lr
 
@@ -146,12 +155,13 @@ def main():
                                y.view(-1))
 
         hs = model.heal_sum()
-        if hs is not None:
+        if a.aux_loss and hs is not None:
             loss = loss + hs
 
         opt.zero_grad(set_to_none=True)
         loss.backward()
-        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        if a.clip_grad_norm > 0:
+            torch.nn.utils.clip_grad_norm_(model.parameters(), a.clip_grad_norm)
         opt.step()
 
         lv = loss.item()
@@ -208,6 +218,9 @@ def main():
         "eff_organs_last": eff_last, "var_norm_last": vn_last,
         "gate_last": gt_last, "H2": h2, "elapsed_sec": elapsed,
         "composed_width": a.k * a.h_cell + a.h,
+        "training_contract": comparison_contract(
+            max_steps, a.lr, a.warmup_steps, betas, bf16,
+            a.clip_grad_norm, a.aux_loss),
         "history": hist,
     }
     out = os.path.join(a.outdir, "%s.json" % tag)

@@ -46,6 +46,7 @@ import torch.nn.functional as F
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from scaffold_v3 import SnowflakeLMV3, leak_check   # noqa: E402
+from training_contract import comparison_contract, cosine_with_warmup  # noqa: E402
 
 
 def resolve_device(requested="auto"):
@@ -220,6 +221,11 @@ def main():
     ap.add_argument("--seq-len", type=int, default=128)
     ap.add_argument("--lr", type=float, default=3e-4)
     ap.add_argument("--max-steps", type=int, default=3000)
+    ap.add_argument("--warmup-steps", type=int, default=100)
+    ap.add_argument("--clip-grad-norm", type=float, default=0.0,
+                    help="0 表示关闭；仅在所有比较组同时启用时使用")
+    ap.add_argument("--aux-loss", action="store_true",
+                    help="启用连接图正则；公平主实验默认关闭")
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--smoke-steps", type=int, default=200)
     ap.add_argument("--seed", type=int, default=0)
@@ -291,13 +297,9 @@ def main():
         print("\n[check] 泄漏自检已跳过（--no-leak-check）", flush=True)
 
     # ---- 优化器 ----
+    betas = (0.9, 0.95)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr,
-                            weight_decay=0.01, betas=(0.9, 0.95))
-
-    steps = max(1, max_steps // 10)
-    def lr_at(s):
-        w = min(s / max(steps, 1), 1.0)
-        return a.lr * (0.1 + 0.9 * (0.5 * (1 + math.cos(math.pi * w))))
+                            weight_decay=0.01, betas=betas)
 
     model.train()
     t0 = time.time()
@@ -305,7 +307,7 @@ def main():
     start_loss, final_loss = None, None
 
     for step in range(max_steps):
-        lr = lr_at(step)
+        lr = cosine_with_warmup(step, max_steps, a.lr, a.warmup_steps)
         for g in opt.param_groups:
             g["lr"] = lr
 
@@ -319,12 +321,13 @@ def main():
 
         # 细胞器的 heal 项（若有）
         hs = model.heal_sum()
-        if hs is not None:
+        if a.aux_loss and hs is not None:
             loss = loss + hs
 
         opt.zero_grad(set_to_none=True)
         loss.backward()
-        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        if a.clip_grad_norm > 0:
+            torch.nn.utils.clip_grad_norm_(model.parameters(), a.clip_grad_norm)
         opt.step()
 
         lv = loss.item()
@@ -390,6 +393,9 @@ def main():
         "var_norm_last": vn_last,
         "H2_按输入组合": h2,
         "elapsed_sec": elapsed,
+        "training_contract": comparison_contract(
+            max_steps, a.lr, a.warmup_steps, betas, bf16,
+            a.clip_grad_norm, a.aux_loss),
         "leak_ok": not a.no_leak_check,
         "history": hist,
     }

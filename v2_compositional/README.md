@@ -1,5 +1,25 @@
 # Snowflake MoE v2.0 — Compositional（忆点即连接）
 
+**下一轮语言模型比较**：历史 v3–v8 结果存在学习率、优化器和粒度混杂，不能合并为架构结论。
+新的 v8 非线性拼专家实验契约、运行命令和判定标准见
+[V8_FAIR_EVALUATION.md](../docs/V8_FAIR_EVALUATION.md)。
+
+**从稀疏轨迹学习反应分工**　在本目录运行 `python latent_catalysis.py --out latent_cpu.json`。
+每个种子随机打乱隐藏的两组反应，训练用 96 个条件、3 个物质池、3 个观测时刻。
+12 个连续系数从观测中学习，各反应共享一条随环境变化的分配方向。四位专家先拼参数，
+总容量按初始 Vmax 加权归一，再积分一次网络。分组整体翻转在数学上等价，故记录绝对相关。
+训练采用可求导的 FP64 中点积分；CPU 批推理可调用
+`cpu_path(initial_amounts, model(context).detach().numpy())`，输入数组为 FP64、
+每行一个案例。计时包括拼参数、转换和积分，按两种执行顺序交替比较。
+[逐种子结果](latent_cpu.json)
+
+设计依据与边界：有限分配的生物学动机来自
+[Scott 等的资源分配研究](https://doi.org/10.1126/science.1192588)。
+总 Vmax 约束是本项目对抽象网络的选择；从催化能力换算酶量需要独立的周转数。
+[原始酶动力学及其再分析](https://pubmed.ncbi.nlm.nih.gov/21888353/)解释了
+Vmax、Km 和酶浓度之间的关系。对隐藏分组的评价同时报告轨迹误差与方向恢复度，
+因为部分观测可能给多套参数留下空间；见[Raue 等](https://pubmed.ncbi.nlm.nih.gov/19505944/)。
+
 **催化能力分配实验**　在本目录执行 `python enzyme_experts.py --out catalytic_cpu.json`。
 四个专家在原有动力学映射之外各学一个分配偏好，合计 55 个参数。每个案例用同一组权重拼出
 动力学映射和分配系数。新增系数在两组交替编号的匿名反应之间调节容量，并按基础 Vmax

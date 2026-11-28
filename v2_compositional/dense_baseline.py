@@ -26,6 +26,8 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+from training_contract import comparison_contract, cosine_with_warmup
+
 
 # ════════════════════════════════════════════════════════════
 # 模型：标准 dense transformer（GPT 风格）
@@ -175,7 +177,7 @@ def get_batch(split_data, bs, seq, dev):
 # ════════════════════════════════════════════════════════════
 # 训练
 # ════════════════════════════════════════════════════════════
-def train_one(data_path, seed, steps, bs, seq, lr, warmup, fix_mj,
+def train_one(data_path, seed, steps, bs, seq, lr, warmup, beta2, clip_grad_norm, fix_mj,
               outdir, a, log_every=100):
     torch.manual_seed(seed)
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -199,29 +201,26 @@ def train_one(data_path, seed, steps, bs, seq, lr, warmup, fix_mj,
     print(f"[model] DenseLM L={a.L} d={a.d}  params={P:,}  "
           f"(Snowflake tiny 5,163,618, 比值 {P/5_163_618:.3f}x)", flush=True)
 
-    opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=0.01)
-
-    def lr_at(s):
-        if s < warmup:
-            return lr * (s + 1) / warmup
-        prog = (s - warmup) / max(1, steps - warmup)
-        return lr * (0.1 + 0.9 * 0.5 * (1 + math.cos(math.pi * prog)))
+    betas = (0.9, beta2)
+    opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=0.01,
+                            betas=betas)
 
     ce = nn.CrossEntropyLoss()
     model.train()
     t0 = time.time()
     for s in range(steps):
         for g in opt.param_groups:
-            g["lr"] = lr_at(s)
+            g["lr"] = cosine_with_warmup(s, steps, lr, warmup)
         x, y = get_batch(tr, bs, seq, dev)
         loss = ce(model(x).reshape(-1, V), y.reshape(-1))
         opt.zero_grad(set_to_none=True)
         loss.backward()
-        nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        if clip_grad_norm > 0:
+            nn.utils.clip_grad_norm_(model.parameters(), clip_grad_norm)
         opt.step()
         if s % log_every == 0 or s == steps - 1:
             print(f"  step {s:>5}  loss={loss.item():.4f}  "
-                  f"lr={lr_at(s):.2e}  {time.time()-t0:.0f}s", flush=True)
+                  f"lr={cosine_with_warmup(s, steps, lr, warmup):.2e}  {time.time()-t0:.0f}s", flush=True)
 
     # ---- 评估 ----
     model.eval()
@@ -240,7 +239,9 @@ def train_one(data_path, seed, steps, bs, seq, lr, warmup, fix_mj,
     os.makedirs(outdir, exist_ok=True)
     with open(os.path.join(outdir, f"dense_seed{seed}.txt"), "w") as f:
         f.write(f"seed={seed}\nparams={P}\nval_loss={val_loss}\nppl={ppl}\n")
-    return {"seed": seed, "params": P, "val_loss": val_loss, "ppl": ppl}
+    return {"seed": seed, "params": P, "val_loss": val_loss, "ppl": ppl,
+            "training_contract": comparison_contract(
+                steps, lr, warmup, betas, False, clip_grad_norm, False)}
 
 
 def main():
@@ -257,6 +258,10 @@ def main():
     ap.add_argument("--lr-scan", action="store_true",
                     help="lr 扫描（稳健性检验：证明结论不依赖单一 lr）")
     ap.add_argument("--warmup", type=int, default=100)
+    ap.add_argument("--beta2", type=float, default=0.95,
+                    help="默认与 Snowflake 的 AdamW 设置一致")
+    ap.add_argument("--clip-grad-norm", type=float, default=0.0,
+                    help="0 表示关闭；仅在所有比较组同时启用时使用")
     ap.add_argument("--fix-mojibake", action="store_true")
     ap.add_argument("--outdir", type=str, default="output/dense")
     ap.add_argument("--sweep", action="store_true", help="跑 10 seeds")
@@ -296,7 +301,8 @@ def main():
         for L_, d_ in grid:
             a.L, a.d = L_, d_
             r = train_one(a.data, a.seed, a.max_steps, a.bs, a.seq,
-                          a.lr, a.warmup, a.fix_mojibake, a.outdir, a)
+                          a.lr, a.warmup, a.beta2, a.clip_grad_norm,
+                          a.fix_mojibake, a.outdir, a)
             out.append((L_, d_, r["params"], r["val_loss"]))
             print(f"  L={L_} d={d_}  params={r['params']:,}  "
                   f"val_loss={r['val_loss']:.5f}", flush=True)
@@ -312,7 +318,8 @@ def main():
     res = []
     for s in seeds:
         r = train_one(a.data, s, a.max_steps, a.bs, a.seq, a.lr,
-                      a.warmup, a.fix_mojibake, a.outdir, a)
+                      a.warmup, a.beta2, a.clip_grad_norm,
+                      a.fix_mojibake, a.outdir, a)
         res.append(r)
 
     if len(res) > 1:
