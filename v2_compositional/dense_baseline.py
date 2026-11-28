@@ -41,9 +41,7 @@ class DenseLM(nn.Module):
       2. tied embedding（head 复用 emb 权重）—— 与 Snowflake 一致。
       3. 无 bias（Snowflake 的 in_proj / cell head 都 bias=False）。
 
-    参数量校准（vocab=98）：
-      L=5, d=288, ff=1152 → 5,024,736  (0.973x Snowflake tiny 5,163,618)
-      L=4, d=320, ff=1280 → 4,964,480  (0.961x)
+    参数量必须用实际 ``seq`` 计数：位置表长度不同也会改变模型容量。
     """
 
     def __init__(self, V, d=288, L=5, h=8, ff=None, max_len=1024,
@@ -146,7 +144,7 @@ def leak_check(V, d=288, L=5, h=8, T=16, dev=None):
     """
     dev = dev or torch.device("cuda" if torch.cuda.is_available() else "cpu")
     torch.manual_seed(0)
-    m = DenseLM(V, d=d, L=L, h=h).to(dev).eval()
+    m = DenseLM(V, d=d, L=L, h=h, max_len=T).to(dev).eval()
     x = torch.randint(0, V, (1, T), device=dev)
 
     with torch.no_grad():
@@ -196,9 +194,12 @@ def train_one(data_path, seed, steps, bs, seq, lr, warmup, beta2, clip_grad_norm
             return {"seed": seed, "params": 0, "val_loss": float("nan"),
                     "ppl": float("nan")}
 
-    model = DenseLM(V, d=a.d, L=a.L, h=a.h, use_pos=not a.no_pos).to(dev)
+    model = DenseLM(V, d=a.d, L=a.L, h=a.h,
+                    ff=(a.ff or None), max_len=seq,
+                    use_pos=not a.no_pos).to(dev)
     P = model.n_params()
-    print(f"[model] DenseLM L={a.L} d={a.d} pos={not a.no_pos} params={P:,}  "
+    print(f"[model] DenseLM L={a.L} d={a.d} ff={a.ff or 4*a.d} "
+          f"pos={not a.no_pos} params={P:,}  "
           f"(Snowflake tiny 5,163,618, 比值 {P/5_163_618:.3f}x)", flush=True)
 
     betas = (0.9, beta2)
@@ -238,7 +239,7 @@ def train_one(data_path, seed, steps, bs, seq, lr, warmup, beta2, clip_grad_norm
 
     os.makedirs(outdir, exist_ok=True)
     with open(os.path.join(outdir, f"dense_seed{seed}.txt"), "w") as f:
-        f.write(f"seed={seed}\nparams={P}\nuse_pos={not a.no_pos}\n"
+        f.write(f"seed={seed}\nparams={P}\nff={a.ff or 4*a.d}\nuse_pos={not a.no_pos}\n"
                 f"val_loss={val_loss}\nppl={ppl}\n")
     return {"seed": seed, "params": P, "val_loss": val_loss, "ppl": ppl,
             "training_contract": comparison_contract(
@@ -269,6 +270,8 @@ def main():
     ap.add_argument("--d", type=int, default=288)
     ap.add_argument("--L", type=int, default=5)
     ap.add_argument("--h", type=int, default=8)
+    ap.add_argument("--ff", type=int, default=0,
+                    help="FFN 隐层宽度；0 为 4*d，参数量匹配时显式指定")
     ap.add_argument("--no-pos", action="store_true",
                     help="仅复核历史设置；公平主实验默认使用位置编码")
     ap.add_argument("--no-leak-check", action="store_true",
