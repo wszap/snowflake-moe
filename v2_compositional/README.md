@@ -1,5 +1,24 @@
 # Snowflake MoE v2.0 — Compositional（忆点即连接）
 
+**第二套规律的独立检验**　在本目录运行
+`python audit_kinetics.py --out kinetics_locked_cpu.json`。每个种子重新训练，每种架构有 51 个参数；
+256 个训练条件、24 个验证条件和 24 个测试条件独立生成。验证集在每例 0.5 ms 预算下选步长，
+测试集沿用该值。耗时含参数预测和积分，取一次预热后五次测量的中位数。
+[逐种子结果](kinetics_locked_cpu.json)保留全部候选工作点和测试时实际耗时。
+
+- 架构：仿射映射的加权和作用于同一输入，与各仿射输出加权在代数上等价。
+  实现先拼映射，非线性饱和反应由共享网络计算。新增的径向门按环境到各中心的距离分配权重，
+  替换原线性门的 12 个参数。设计参考[局部专家](https://www.cs.toronto.edu/~hinton/absps/jjnh91.pdf)
+  和[局部调谐网络](https://doi.org/10.1162/neco.1989.1.2.281)。
+- 化学与数学：在饱和速率式中，低底物浓度下的速率主要依赖 Vmax/Km，
+  这两项可能互相补偿。此处对三个对数参数逐一扰动，用全状态轨迹的灵敏度矩阵检查局部区分度。
+  对真实稀疏、有噪声观测的参数置信范围仍需单独估计。见[酶动力学原文译本](https://pubmed.ncbi.nlm.nih.gov/21888353/)
+  和[动力学参数可辨识性](https://pubmed.ncbi.nlm.nih.gov/19505944/)。
+- 统计与数值：步长选择和最终评价分离，以降低选择偏差。参考轨迹使用 DOP853；
+  模型训练使用合成参数标签，本次比较衡量已知新规律下重新训练后的泛化。
+  见[模型选择偏差](https://jmlr.org/papers/volume11/cawley10a/cawley10a.pdf)和
+  [DOP853 算法说明](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.DOP853.html)。
+
 **动力学参数对照**　在本目录执行
 `python benchmark_kinetics.py --affine --seeds 10 11 12 13 14 --out kinetics_affine_cpu.json`。
 新变体为四个专家各分配一张局部线性映射，按环境加权拼成一张映射后计算三类参数修正。
