@@ -69,7 +69,13 @@ T = np.arange(9, dtype=float)
 
 
 def rhs(log_correction):
-    vmax, km, transport = np.exp(log_correction)
+    vmax, km, transport = np.exp(log_correction[:3])
+    if len(log_correction) == 4:
+        # Fixed synthetic reaction classes; conserve the sum of capacities.
+        allocation = 1 + np.tanh(log_correction[3]) * np.where(np.arange(N)%2, -1, 1)
+        vmax = vmax * allocation / np.average(allocation, weights=V)
+    elif len(log_correction) != 3:
+        raise ValueError("expected three kinetic corrections and optional allocation")
     def derivative(t, y):
         flux = np.empty(N+1)
         flux[:-1] = (V*vmax) * y[:-1] / (K*km + y[:-1])

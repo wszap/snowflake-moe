@@ -21,11 +21,18 @@ MATRIX, VM, KM = (torch.from_numpy(a.copy()) for a in (S.T, V, K))
 
 def path(y, theta):
     """Batched midpoint integration, fixed 0.5 s, with gradients to the map."""
-    vmax, km, permeability = theta.double().exp().split(1, dim=-1)
+    vmax, km, permeability = theta[:,:3].double().exp().split(1, dim=-1)
+    if theta.shape[-1] == 4:
+        sign = VM.new_tensor([1., -1.]).repeat(N//2)
+        allocation = 1 + theta[:,3:].double().tanh()*sign
+        vmax = vmax * allocation / ((allocation*VM).sum(-1,keepdim=True)/VM.sum())
+    elif theta.shape[-1] != 3:
+        raise ValueError("invalid number of kinetic corrections")
+    capacity, half_saturation = VM*vmax, KM*km
     def rate(state):
         inner = state[:, :-1]
         transport = .3*permeability*(state[:, -1:] - inner[:, :1])
-        return torch.cat((VM*vmax*inner/(KM*km+inner), transport), dim=-1) @ MATRIX
+        return torch.cat((capacity*inner/(half_saturation+inner), transport), dim=-1) @ MATRIX
     rows = [y]
     for _ in range(8):
         for _ in range(2):
@@ -34,34 +41,34 @@ def path(y, theta):
     return torch.stack(rows, dim=1)
 
 
-def dataset(seed, size, *, test=False):
+def dataset(seed, size, *, test=False, law=second_law, obs=OBS, noise=.01):
     rng = np.random.default_rng(seed)
     x = torch.from_numpy(rng.uniform(-1, 1, (size, 2))).float()
     initial = rng.uniform(.1, 1.5, (size, N+1))
-    truth = second_law(x.double()).numpy()
+    truth = law(x.double()).numpy()
     gold = np.stack([reference(y,p,1e-12) for y,p in zip(initial,truth)])
     if test:
         return x, torch.from_numpy(initial), torch.from_numpy(gold)
-    observed = gold[:, TIMES][:, :, OBS]
-    noisy = observed + rng.normal(0., .01, observed.shape)
+    observed = gold[:, TIMES][:, :, obs]
+    noisy = observed + rng.normal(0., noise, observed.shape)
     return x, torch.from_numpy(initial), torch.from_numpy(noisy)
 
 
-def loss(model, data):
+def loss(model, data, obs=OBS):
     x, y, noisy = data
-    return (path(y,model(x))[:, TIMES][:, :, OBS]-noisy).square().mean()
+    return (path(y,model(x))[:, TIMES][:, :, obs]-noisy).square().mean()
 
 
-def train(model, data, validation):
+def train(model, data, validation, obs=OBS):
     optimizer = torch.optim.Adam(model.parameters(), lr=.015)
     best = float('inf')
     for epoch in range(1,161):
         optimizer.zero_grad()
-        loss(model,data).backward()
+        loss(model,data,obs).backward()
         optimizer.step()
         if epoch % 20 == 0:
             with torch.no_grad():
-                score = loss(model,validation).item()
+                score = loss(model,validation,obs).item()
             if score < best:
                 best = score
                 checkpoint = copy.deepcopy(model.state_dict())
@@ -71,7 +78,7 @@ def train(model, data, validation):
 
 
 @torch.inference_mode()
-def evaluate(model, data):
+def evaluate(model, data, obs=OBS):
     x,y,gold = data
     elapsed = []
     for rep in range(8):
@@ -80,8 +87,9 @@ def evaluate(model, data):
         if rep:
             elapsed.append((time.perf_counter()-start)*1000)
     err = trajectory[:,1:] - gold[:,1:]
-    return dict(hidden_rmse=err[:,:,HIDDEN].square().mean().sqrt().item(),
-                observed_rmse=err[:,:,OBS].square().mean().sqrt().item(),
+    hidden = [i for i in range(N+1) if i not in obs]
+    return dict(hidden_rmse=err[:,:,hidden].square().mean().sqrt().item(),
+                observed_rmse=err[:,:,obs].square().mean().sqrt().item(),
                 batch_ms=float(np.median(elapsed)), min_amount=trajectory.min().item(),
                 mass_drift=(trajectory.sum(-1)-y.sum(-1)[:,None]).abs().max().item())
 

@@ -1,0 +1,602 @@
+[
+  {
+    "seed": 50,
+    "obs": [
+      0,
+      5,
+      12
+    ],
+    "noise": 0.01,
+    "law": "second_law",
+    "counts": {
+      "shared": 51,
+      "catalytic": 55,
+      "dense": 55
+    },
+    "epochs": {
+      "shared": 160,
+      "catalytic": 160,
+      "dense": 160
+    },
+    "metrics": {
+      "shared": {
+        "hidden_rmse": 0.004637980728533201,
+        "observed_rmse": 0.009429246430692957,
+        "batch_ms": 0.7811998948454857,
+        "min_amount": 0.10117465780414805,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "catalytic": {
+        "hidden_rmse": 0.004800374149399363,
+        "observed_rmse": 0.009194567898374717,
+        "batch_ms": 0.8521999698132277,
+        "min_amount": 0.10117465780414805,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "dense": {
+        "hidden_rmse": 0.012665002357045358,
+        "observed_rmse": 0.02936363123475038,
+        "batch_ms": 0.8092999923974276,
+        "min_amount": 0.10117465780414805,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "allocation_off": {
+        "hidden_rmse": 0.0046875358153328885,
+        "observed_rmse": 0.009426594771115085,
+        "batch_ms": 0.847300048917532,
+        "min_amount": 0.10117465780414805,
+        "mass_drift": 3.552713678800501e-15
+      }
+    }
+  },
+  {
+    "seed": 50,
+    "obs": [
+      0,
+      5,
+      12
+    ],
+    "noise": 0.01,
+    "law": "heterogeneous",
+    "counts": {
+      "shared": 51,
+      "catalytic": 55,
+      "dense": 55
+    },
+    "epochs": {
+      "shared": 140,
+      "catalytic": 160,
+      "dense": 160
+    },
+    "metrics": {
+      "shared": {
+        "hidden_rmse": 0.2519968848338351,
+        "observed_rmse": 0.13696233191235166,
+        "batch_ms": 0.7678000256419182,
+        "min_amount": 0.10117465780414805,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "catalytic": {
+        "hidden_rmse": 0.03267566527210097,
+        "observed_rmse": 0.024175418832211054,
+        "batch_ms": 0.8411000017076731,
+        "min_amount": 0.10117465780414805,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "dense": {
+        "hidden_rmse": 0.028015850343986723,
+        "observed_rmse": 0.04198135115006512,
+        "batch_ms": 0.8372999727725983,
+        "min_amount": 0.10117465780414805,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "allocation_off": {
+        "hidden_rmse": 0.243645648312493,
+        "observed_rmse": 0.17217058956934553,
+        "batch_ms": 0.8292999118566513,
+        "min_amount": 0.10117465780414805,
+        "mass_drift": 3.552713678800501e-15
+      }
+    }
+  },
+  {
+    "seed": 50,
+    "obs": [
+      1,
+      6,
+      11
+    ],
+    "noise": 0.01,
+    "law": "heterogeneous",
+    "counts": {
+      "shared": 51,
+      "catalytic": 55,
+      "dense": 55
+    },
+    "epochs": {
+      "shared": 160,
+      "catalytic": 160,
+      "dense": 160
+    },
+    "metrics": {
+      "shared": {
+        "hidden_rmse": 0.25742724727319605,
+        "observed_rmse": 0.23181792726914416,
+        "batch_ms": 0.7786999922245741,
+        "min_amount": 0.10117465780414805,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "catalytic": {
+        "hidden_rmse": 0.0381331638631358,
+        "observed_rmse": 0.02639273745835123,
+        "batch_ms": 0.8332000579684973,
+        "min_amount": 0.10117465780414805,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "dense": {
+        "hidden_rmse": 0.04411479068283109,
+        "observed_rmse": 0.023437850241613413,
+        "batch_ms": 0.8332999423146248,
+        "min_amount": 0.10117465780414805,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "allocation_off": {
+        "hidden_rmse": 0.2277404048414868,
+        "observed_rmse": 0.2338545690400902,
+        "batch_ms": 0.8274000138044357,
+        "min_amount": 0.10117465780414805,
+        "mass_drift": 3.552713678800501e-15
+      }
+    }
+  },
+  {
+    "seed": 50,
+    "obs": [
+      1,
+      6,
+      11
+    ],
+    "noise": 0.03,
+    "law": "heterogeneous",
+    "counts": {
+      "shared": 51,
+      "catalytic": 55,
+      "dense": 55
+    },
+    "epochs": {
+      "shared": 100,
+      "catalytic": 160,
+      "dense": 160
+    },
+    "metrics": {
+      "shared": {
+        "hidden_rmse": 0.25366349544725403,
+        "observed_rmse": 0.2322006455039727,
+        "batch_ms": 0.7746000774204731,
+        "min_amount": 0.10117465780414805,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "catalytic": {
+        "hidden_rmse": 0.03757251996814735,
+        "observed_rmse": 0.026557808776942925,
+        "batch_ms": 0.8264000061899424,
+        "min_amount": 0.10117465780414805,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "dense": {
+        "hidden_rmse": 0.046336636131574564,
+        "observed_rmse": 0.023449164000421987,
+        "batch_ms": 0.8509000763297081,
+        "min_amount": 0.10117465780414805,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "allocation_off": {
+        "hidden_rmse": 0.22761176744076536,
+        "observed_rmse": 0.23379891088195304,
+        "batch_ms": 0.8294000290334225,
+        "min_amount": 0.10117465780414805,
+        "mass_drift": 3.552713678800501e-15
+      }
+    }
+  },
+  {
+    "seed": 51,
+    "obs": [
+      0,
+      5,
+      12
+    ],
+    "noise": 0.01,
+    "law": "second_law",
+    "counts": {
+      "shared": 51,
+      "catalytic": 55,
+      "dense": 55
+    },
+    "epochs": {
+      "shared": 160,
+      "catalytic": 160,
+      "dense": 160
+    },
+    "metrics": {
+      "shared": {
+        "hidden_rmse": 0.003458018863724127,
+        "observed_rmse": 0.010662113167796732,
+        "batch_ms": 0.8109998889267445,
+        "min_amount": 0.10142682178611012,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "catalytic": {
+        "hidden_rmse": 0.004052913701545213,
+        "observed_rmse": 0.011850969379396227,
+        "batch_ms": 0.8995998650789261,
+        "min_amount": 0.10142682178611012,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "dense": {
+        "hidden_rmse": 0.008755301937509523,
+        "observed_rmse": 0.013358857755669354,
+        "batch_ms": 0.8632000535726547,
+        "min_amount": 0.10142682178611012,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "allocation_off": {
+        "hidden_rmse": 0.003967086194474194,
+        "observed_rmse": 0.011922826898586808,
+        "batch_ms": 0.8338000625371933,
+        "min_amount": 0.10142682178611012,
+        "mass_drift": 3.552713678800501e-15
+      }
+    }
+  },
+  {
+    "seed": 51,
+    "obs": [
+      0,
+      5,
+      12
+    ],
+    "noise": 0.01,
+    "law": "heterogeneous",
+    "counts": {
+      "shared": 51,
+      "catalytic": 55,
+      "dense": 55
+    },
+    "epochs": {
+      "shared": 160,
+      "catalytic": 120,
+      "dense": 160
+    },
+    "metrics": {
+      "shared": {
+        "hidden_rmse": 0.30555736337286915,
+        "observed_rmse": 0.14875179075173492,
+        "batch_ms": 0.8308000396937132,
+        "min_amount": 0.10142682178611012,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "catalytic": {
+        "hidden_rmse": 0.0328262624464398,
+        "observed_rmse": 0.02300292456413239,
+        "batch_ms": 0.9129000827670097,
+        "min_amount": 0.09180897712826738,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "dense": {
+        "hidden_rmse": 0.04556061132825325,
+        "observed_rmse": 0.03393246070490291,
+        "batch_ms": 1.6880999319255352,
+        "min_amount": 0.07289691330823643,
+        "mass_drift": 5.329070518200751e-15
+      },
+      "allocation_off": {
+        "hidden_rmse": 0.29944289309145194,
+        "observed_rmse": 0.20268403739275898,
+        "batch_ms": 0.993099994957447,
+        "min_amount": 0.10142682178611012,
+        "mass_drift": 3.552713678800501e-15
+      }
+    }
+  },
+  {
+    "seed": 51,
+    "obs": [
+      1,
+      6,
+      11
+    ],
+    "noise": 0.01,
+    "law": "heterogeneous",
+    "counts": {
+      "shared": 51,
+      "catalytic": 55,
+      "dense": 55
+    },
+    "epochs": {
+      "shared": 60,
+      "catalytic": 160,
+      "dense": 160
+    },
+    "metrics": {
+      "shared": {
+        "hidden_rmse": 0.3220824221509349,
+        "observed_rmse": 0.2734471862930735,
+        "batch_ms": 0.8572000078856945,
+        "min_amount": 0.10142682178611012,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "catalytic": {
+        "hidden_rmse": 0.03916657934715236,
+        "observed_rmse": 0.02060158547286615,
+        "batch_ms": 0.8465999271720648,
+        "min_amount": 0.0903466256650083,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "dense": {
+        "hidden_rmse": 0.05126162186137357,
+        "observed_rmse": 0.019887712183196963,
+        "batch_ms": 0.8632999379187822,
+        "min_amount": 0.09458435791247351,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "allocation_off": {
+        "hidden_rmse": 0.2828874796429759,
+        "observed_rmse": 0.2782348574968973,
+        "batch_ms": 0.8604999165982008,
+        "min_amount": 0.10142682178611012,
+        "mass_drift": 3.552713678800501e-15
+      }
+    }
+  },
+  {
+    "seed": 51,
+    "obs": [
+      1,
+      6,
+      11
+    ],
+    "noise": 0.03,
+    "law": "heterogeneous",
+    "counts": {
+      "shared": 51,
+      "catalytic": 55,
+      "dense": 55
+    },
+    "epochs": {
+      "shared": 60,
+      "catalytic": 160,
+      "dense": 160
+    },
+    "metrics": {
+      "shared": {
+        "hidden_rmse": 0.32380968353141043,
+        "observed_rmse": 0.27359958242469334,
+        "batch_ms": 0.8239999879151583,
+        "min_amount": 0.10142682178611012,
+        "mass_drift": 5.329070518200751e-15
+      },
+      "catalytic": {
+        "hidden_rmse": 0.03957487598801666,
+        "observed_rmse": 0.020223963408026905,
+        "batch_ms": 0.8604999165982008,
+        "min_amount": 0.09111568672766934,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "dense": {
+        "hidden_rmse": 0.05434077450733076,
+        "observed_rmse": 0.020194515393403747,
+        "batch_ms": 0.8425998967140913,
+        "min_amount": 0.09502631173513623,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "allocation_off": {
+        "hidden_rmse": 0.28281523625518373,
+        "observed_rmse": 0.27840334934074285,
+        "batch_ms": 0.8627001661807299,
+        "min_amount": 0.10142682178611012,
+        "mass_drift": 3.552713678800501e-15
+      }
+    }
+  },
+  {
+    "seed": 52,
+    "obs": [
+      0,
+      5,
+      12
+    ],
+    "noise": 0.01,
+    "law": "second_law",
+    "counts": {
+      "shared": 51,
+      "catalytic": 55,
+      "dense": 55
+    },
+    "epochs": {
+      "shared": 160,
+      "catalytic": 160,
+      "dense": 160
+    },
+    "metrics": {
+      "shared": {
+        "hidden_rmse": 0.008494168852560418,
+        "observed_rmse": 0.010590551860991832,
+        "batch_ms": 0.7869000546634197,
+        "min_amount": 0.10444401233149823,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "catalytic": {
+        "hidden_rmse": 0.009319897470402605,
+        "observed_rmse": 0.014402619704414718,
+        "batch_ms": 0.9210000280290842,
+        "min_amount": 0.10444401233149823,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "dense": {
+        "hidden_rmse": 0.007372278111195825,
+        "observed_rmse": 0.014131727175970665,
+        "batch_ms": 0.8246998768299818,
+        "min_amount": 0.10444401233149823,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "allocation_off": {
+        "hidden_rmse": 0.009110683272248527,
+        "observed_rmse": 0.014367759026766935,
+        "batch_ms": 0.9449999779462814,
+        "min_amount": 0.10444401233149823,
+        "mass_drift": 3.552713678800501e-15
+      }
+    }
+  },
+  {
+    "seed": 52,
+    "obs": [
+      0,
+      5,
+      12
+    ],
+    "noise": 0.01,
+    "law": "heterogeneous",
+    "counts": {
+      "shared": 51,
+      "catalytic": 55,
+      "dense": 55
+    },
+    "epochs": {
+      "shared": 160,
+      "catalytic": 160,
+      "dense": 160
+    },
+    "metrics": {
+      "shared": {
+        "hidden_rmse": 0.2916445083848,
+        "observed_rmse": 0.1555356227167545,
+        "batch_ms": 0.8729000110179186,
+        "min_amount": 0.10444401233149823,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "catalytic": {
+        "hidden_rmse": 0.04235611902375093,
+        "observed_rmse": 0.04184220521032723,
+        "batch_ms": 0.8590999059379101,
+        "min_amount": 0.10444401233149823,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "dense": {
+        "hidden_rmse": 0.04240975189393657,
+        "observed_rmse": 0.04308947124227236,
+        "batch_ms": 0.8280000183731318,
+        "min_amount": 0.10444401233149823,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "allocation_off": {
+        "hidden_rmse": 0.2823090302722075,
+        "observed_rmse": 0.2254337227033883,
+        "batch_ms": 0.8496001828461885,
+        "min_amount": 0.10444401233149823,
+        "mass_drift": 3.552713678800501e-15
+      }
+    }
+  },
+  {
+    "seed": 52,
+    "obs": [
+      1,
+      6,
+      11
+    ],
+    "noise": 0.01,
+    "law": "heterogeneous",
+    "counts": {
+      "shared": 51,
+      "catalytic": 55,
+      "dense": 55
+    },
+    "epochs": {
+      "shared": 40,
+      "catalytic": 160,
+      "dense": 160
+    },
+    "metrics": {
+      "shared": {
+        "hidden_rmse": 0.2650604970170995,
+        "observed_rmse": 0.2605213226830135,
+        "batch_ms": 0.8980999700725079,
+        "min_amount": 0.10444401233149823,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "catalytic": {
+        "hidden_rmse": 0.05430684215695014,
+        "observed_rmse": 0.02786117866199017,
+        "batch_ms": 0.8396999910473824,
+        "min_amount": 0.10444401233149823,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "dense": {
+        "hidden_rmse": 0.07182452941505812,
+        "observed_rmse": 0.05228453765190304,
+        "batch_ms": 0.9083000477403402,
+        "min_amount": 0.10010222316628102,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "allocation_off": {
+        "hidden_rmse": 0.2661383054745643,
+        "observed_rmse": 0.26717390373690886,
+        "batch_ms": 0.8527000900357962,
+        "min_amount": 0.10444401233149823,
+        "mass_drift": 3.552713678800501e-15
+      }
+    }
+  },
+  {
+    "seed": 52,
+    "obs": [
+      1,
+      6,
+      11
+    ],
+    "noise": 0.03,
+    "law": "heterogeneous",
+    "counts": {
+      "shared": 51,
+      "catalytic": 55,
+      "dense": 55
+    },
+    "epochs": {
+      "shared": 40,
+      "catalytic": 160,
+      "dense": 160
+    },
+    "metrics": {
+      "shared": {
+        "hidden_rmse": 0.26463317772920264,
+        "observed_rmse": 0.26045126725159923,
+        "batch_ms": 0.808799872174859,
+        "min_amount": 0.10444401233149823,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "catalytic": {
+        "hidden_rmse": 0.05459499617647634,
+        "observed_rmse": 0.027990345405622237,
+        "batch_ms": 0.8856998756527901,
+        "min_amount": 0.10444401233149823,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "dense": {
+        "hidden_rmse": 0.07151315370901845,
+        "observed_rmse": 0.05208003969336556,
+        "batch_ms": 0.8211999665945768,
+        "min_amount": 0.09942592024690358,
+        "mass_drift": 3.552713678800501e-15
+      },
+      "allocation_off": {
+        "hidden_rmse": 0.26582279526735114,
+        "observed_rmse": 0.26725714409958345,
+        "batch_ms": 0.8634000550955534,
+        "min_amount": 0.10444401233149823,
+        "mass_drift": 3.552713678800501e-15
+      }
+    }
+  }
+]
