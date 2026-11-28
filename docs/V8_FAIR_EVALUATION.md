@@ -38,6 +38,9 @@ python dense_baseline.py --data DATA.txt --seed 0 --beta2 0.95
 
 `--chunk 32`、`--aux-loss` 和 `--clip-grad-norm` 是独立消融，不得混进主比较；一旦启用，四组都必须相同。
 
+首轮 V100 五种子筛选的原始汇总、可说与不可说的边界见
+[V8_GPU_SMOKE_20261128.md](V8_GPU_SMOKE_20261128.md)。
+
 ## 与“全细胞”分支的边界
 
 v8 是字符语言模型，不是细胞。有限池动力学分支才可以讨论物质守恒、酶浓度和可辨识性；它也仍只是抽象网络，
