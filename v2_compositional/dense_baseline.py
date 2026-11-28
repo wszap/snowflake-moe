@@ -36,8 +36,8 @@ class DenseLM(nn.Module):
     """标准 dense transformer LM，作为 Snowflake MoE 的对照。
 
     ★ 关键设计（保证公平对比）：
-      1. 默认【不加】pos embedding —— SnowflakeLM 也没有位置编码。
-         若加了 pos，参数量虚高 9.9%，对比就不公平了。
+      1. 默认加入 pos embedding —— Snowflake v3/v8 同样使用位置编码。
+         关闭位置编码只保留给历史复核，不能作为当前主对照。
       2. tied embedding（head 复用 emb 权重）—— 与 Snowflake 一致。
       3. 无 bias（Snowflake 的 in_proj / cell head 都 bias=False）。
 
@@ -47,13 +47,13 @@ class DenseLM(nn.Module):
     """
 
     def __init__(self, V, d=288, L=5, h=8, ff=None, max_len=1024,
-                 tied=True, dropout=0.0, use_pos=False):
+                 tied=True, dropout=0.0, use_pos=True):
         super().__init__()
         ff = ff or 4 * d
         self.V, self.d, self.L = V, d, L
         self.use_pos = use_pos
         self.emb = nn.Embedding(V, d)
-        # ★ 默认【不加】pos embedding：与 SnowflakeLM 对齐（它也没有）
+        # 与 Snowflake v3/v8 对齐；字符语言模型同样需要顺序信息。
         self.pos = nn.Embedding(max_len, d) if use_pos else None
         self.ln_in = nn.LayerNorm(d)
 
@@ -196,9 +196,9 @@ def train_one(data_path, seed, steps, bs, seq, lr, warmup, beta2, clip_grad_norm
             return {"seed": seed, "params": 0, "val_loss": float("nan"),
                     "ppl": float("nan")}
 
-    model = DenseLM(V, d=a.d, L=a.L, h=a.h).to(dev)
+    model = DenseLM(V, d=a.d, L=a.L, h=a.h, use_pos=not a.no_pos).to(dev)
     P = model.n_params()
-    print(f"[model] DenseLM L={a.L} d={a.d}  params={P:,}  "
+    print(f"[model] DenseLM L={a.L} d={a.d} pos={not a.no_pos} params={P:,}  "
           f"(Snowflake tiny 5,163,618, 比值 {P/5_163_618:.3f}x)", flush=True)
 
     betas = (0.9, beta2)
@@ -238,7 +238,8 @@ def train_one(data_path, seed, steps, bs, seq, lr, warmup, beta2, clip_grad_norm
 
     os.makedirs(outdir, exist_ok=True)
     with open(os.path.join(outdir, f"dense_seed{seed}.txt"), "w") as f:
-        f.write(f"seed={seed}\nparams={P}\nval_loss={val_loss}\nppl={ppl}\n")
+        f.write(f"seed={seed}\nparams={P}\nuse_pos={not a.no_pos}\n"
+                f"val_loss={val_loss}\nppl={ppl}\n")
     return {"seed": seed, "params": P, "val_loss": val_loss, "ppl": ppl,
             "training_contract": comparison_contract(
                 steps, lr, warmup, betas, False, clip_grad_norm, False)}
@@ -268,6 +269,8 @@ def main():
     ap.add_argument("--d", type=int, default=288)
     ap.add_argument("--L", type=int, default=5)
     ap.add_argument("--h", type=int, default=8)
+    ap.add_argument("--no-pos", action="store_true",
+                    help="仅复核历史设置；公平主实验默认使用位置编码")
     ap.add_argument("--no-leak-check", action="store_true",
                     help="跳过泄漏自检（不建议）")
     ap.add_argument("--leak-check-only", action="store_true",
