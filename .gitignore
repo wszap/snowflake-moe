@@ -8,3 +8,4 @@ __pycache__/
 *.pt
 *.tmp
 *.tokens.pt
+v2_compositional/latent_cpu.json

@@ -18,6 +18,7 @@ Dense Baseline 对照脚本
     python dense_baseline.py --sweep          # 10 seeds
 """
 import argparse
+import json
 import math
 import os
 import time
@@ -223,6 +224,8 @@ def train_one(data_path, seed, steps, bs, seq, lr, warmup, beta2, clip_grad_norm
             print(f"  step {s:>5}  loss={loss.item():.4f}  "
                   f"lr={cosine_with_warmup(s, steps, lr, warmup):.2e}  {time.time()-t0:.0f}s", flush=True)
 
+    elapsed = time.time() - t0
+
     # ---- 评估 ----
     model.eval()
     tot, cnt = 0.0, 0
@@ -235,15 +238,18 @@ def train_one(data_path, seed, steps, bs, seq, lr, warmup, beta2, clip_grad_norm
     val_loss = tot / cnt
     ppl = math.exp(min(val_loss, 20))
     print(f"\n[RESULT] seed={seed}  params={P:,}  "
-          f"val_loss={val_loss:.5f}  ppl={ppl:.4f}", flush=True)
+          f"val_loss={val_loss:.5f}  ppl={ppl:.4f}  train_sec={elapsed:.2f}",
+          flush=True)
 
     os.makedirs(outdir, exist_ok=True)
     with open(os.path.join(outdir, f"dense_seed{seed}.txt"), "w") as f:
+        contract = comparison_contract(
+            steps, lr, warmup, betas, False, clip_grad_norm, False)
         f.write(f"seed={seed}\nparams={P}\nff={a.ff or 4*a.d}\nuse_pos={not a.no_pos}\n"
-                f"val_loss={val_loss}\nppl={ppl}\n")
+                f"val_loss={val_loss}\nppl={ppl}\nelapsed_sec={elapsed}\n"
+                f"training_contract_json={json.dumps(contract, sort_keys=True)}\n")
     return {"seed": seed, "params": P, "val_loss": val_loss, "ppl": ppl,
-            "training_contract": comparison_contract(
-                steps, lr, warmup, betas, False, clip_grad_norm, False)}
+            "elapsed_sec": elapsed, "training_contract": contract}
 
 
 def main():
