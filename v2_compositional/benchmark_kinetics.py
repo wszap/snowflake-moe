@@ -43,6 +43,21 @@ class Experts(nn.Module):
         return self.base + delta
 
 
+class AffineExperts(nn.Module):
+    """Mix four 3-by-3 affine maps, then apply one map to the context."""
+    def __init__(self):
+        super().__init__()
+        self.router = nn.Linear(2, 4)
+        self.maps = nn.Parameter(torch.randn(4, 9) * .1)
+        self.base = nn.Parameter(torch.zeros(3))
+
+    def forward(self, x):
+        weights = self.router(x).softmax(-1)
+        matrix = (weights @ self.maps).reshape(*x.shape[:-1], 3, 3)
+        features = torch.cat((x, torch.ones_like(x[..., :1])), dim=-1)
+        return self.base + (matrix @ features.unsqueeze(-1)).squeeze(-1)
+
+
 N = 12
 S = np.zeros((N+1, N+1))
 for i in range(N):
@@ -90,7 +105,7 @@ def rollout(y, theta, steps, projected):
     return np.array(path)
 
 
-def benchmark(seed):
+def benchmark(seed, affine=False):
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
     train = torch.rand(256, 2)*2-1
@@ -100,6 +115,8 @@ def benchmark(seed):
     gold = np.stack([reference(y, p, 1e-12) for y,p in zip(initials,truth)])
     models = {'dense': nn.Sequential(nn.Linear(2, 8), nn.Tanh(), nn.Linear(8, 3)),
               'top2': Experts(8, True), 'compose': Experts(8, False)}
+    if affine:
+        models['affine'] = AffineExperts()
     counts = {k: sum(p.numel() for p in m.parameters()) for k,m in models.items()}
     assert len(set(counts.values())) == 1
     target = teacher(train)
@@ -114,7 +131,13 @@ def benchmark(seed):
         train_times[key] = time.perf_counter()-start
 
     rows = []
-    for method in ['reference','dense','top2','compose','compose_projected','oracle_midpoint']:
+    diagnostics = {}
+    with torch.inference_mode():
+        for name, model in models.items():
+            pred = model(test).double().numpy()
+            diagnostics[name] = dict(zip(('Vmax','Km','transport'),
+                np.sqrt(np.mean((pred-truth)**2, axis=0)).tolist()))
+    for method in ['reference', *models, 'compose_projected','oracle_midpoint']:
         for steps in ([0] if method=='reference' else [1, 2, 4]):
             durations = []
             with torch.inference_mode():
@@ -145,17 +168,21 @@ def benchmark(seed):
                                            if r['rmse'] <= .005), default=None),
             lowest_rmse_at_ms_le_05=min((r['rmse'] for r in trials
                                          if r['median_ms_per_case'] <= .5), default=None))
-    return dict(seed=seed, parameters=counts, training_seconds=train_times, results=rows,
+    return dict(seed=seed, parameters=counts, log_parameter_rmse=diagnostics,
+                training_seconds=train_times, results=rows,
                 exploratory_matched_budgets=budgets)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out', type=Path)
+    parser.add_argument('--affine', action='store_true')
+    parser.add_argument('--seeds', nargs='+', type=int, default=[0,1,2])
     args = parser.parse_args()
     torch.set_num_threads(1)
     report = dict(platform=platform.system(), torch=torch.__version__, scipy=scipy.__version__,
-                  train_cases=256, test_cases_per_seed=12, seeds=[benchmark(s) for s in (0,1,2)])
+                  train_cases=256, test_cases_per_seed=12,
+                  seeds=[benchmark(s, args.affine) for s in args.seeds])
     content = json.dumps(report, indent=2, allow_nan=False)
     if args.out:
         args.out.write_text(content+'\n', encoding='utf-8')
