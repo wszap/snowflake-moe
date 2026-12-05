@@ -1,0 +1,156 @@
+{
+  "ms": {
+    "10_mixed_after": {
+      "original": 6.6057,
+      "last": 5.80985,
+      "packed": 3.0685,
+      "fresh": 1.71495,
+      "reuse": 0.0341
+    },
+    "10_mixed_before": {
+      "original": 7.048,
+      "last": 6.12385,
+      "packed": 3.2646,
+      "fresh": 1.9549,
+      "reuse": 0.038
+    },
+    "10_single_after": {
+      "original": 6.3508,
+      "last": 5.58795,
+      "packed": 3.05395,
+      "fresh": 1.79125,
+      "reuse": 0.0329
+    },
+    "10_single_before": {
+      "original": 6.6648,
+      "last": 5.4295,
+      "packed": 2.95705,
+      "fresh": 1.73135,
+      "reuse": 0.03385
+    },
+    "11_mixed_after": {
+      "original": 6.40745,
+      "last": 5.59845,
+      "packed": 2.74425,
+      "fresh": 1.57545,
+      "reuse": 0.03285
+    },
+    "11_mixed_before": {
+      "original": 6.22285,
+      "last": 5.4179,
+      "packed": 2.8714,
+      "fresh": 1.66105,
+      "reuse": 0.03315
+    },
+    "11_single_after": {
+      "original": 7.0947,
+      "last": 6.0943,
+      "packed": 3.3786,
+      "fresh": 1.91225,
+      "reuse": 0.0371
+    },
+    "11_single_before": {
+      "original": 8.1975,
+      "last": 6.74005,
+      "packed": 3.65215,
+      "fresh": 2.11225,
+      "reuse": 0.04055
+    },
+    "12_mixed_after": {
+      "original": 7.9116,
+      "last": 7.07285,
+      "packed": 3.6091,
+      "fresh": 2.05195,
+      "reuse": 0.03965
+    },
+    "12_mixed_before": {
+      "original": 8.11745,
+      "last": 7.0455,
+      "packed": 3.8433,
+      "fresh": 2.097,
+      "reuse": 0.04085
+    },
+    "12_single_after": {
+      "original": 7.15755,
+      "last": 6.0883,
+      "packed": 3.268,
+      "fresh": 1.88545,
+      "reuse": 0.0362
+    },
+    "12_single_before": {
+      "original": 8.1568,
+      "last": 6.779,
+      "packed": 3.80395,
+      "fresh": 2.1256,
+      "reuse": 0.04155
+    },
+    "13_mixed_after": {
+      "original": 7.88935,
+      "last": 6.40725,
+      "packed": 3.43165,
+      "fresh": 2.01945,
+      "reuse": 0.03725
+    },
+    "13_mixed_before": {
+      "original": 7.5229,
+      "last": 6.13035,
+      "packed": 3.5651,
+      "fresh": 1.97565,
+      "reuse": 0.03805
+    },
+    "13_single_after": {
+      "original": 9.5735,
+      "last": 8.2368,
+      "packed": 4.5789,
+      "fresh": 2.6626,
+      "reuse": 0.0496
+    },
+    "13_single_before": {
+      "original": 9.6813,
+      "last": 7.79975,
+      "packed": 4.35805,
+      "fresh": 2.6434,
+      "reuse": 0.04735
+    },
+    "14_mixed_after": {
+      "original": 8.70505,
+      "last": 7.56615,
+      "packed": 4.14275,
+      "fresh": 2.389,
+      "reuse": 0.0416
+    },
+    "14_mixed_before": {
+      "original": 7.7366,
+      "last": 6.33925,
+      "packed": 3.4668,
+      "fresh": 2.0929,
+      "reuse": 0.0373
+    },
+    "14_single_after": {
+      "original": 8.0104,
+      "last": 6.34755,
+      "packed": 3.7994,
+      "fresh": 2.14155,
+      "reuse": 0.03655
+    },
+    "14_single_before": {
+      "original": 7.74005,
+      "last": 6.6452,
+      "packed": 3.6134,
+      "fresh": 2.2118,
+      "reuse": 0.03875
+    }
+  },
+  "mixed_after_ms": {
+    "original": 7.88935,
+    "last": 6.40725,
+    "packed": 3.43165,
+    "fresh": 2.01945,
+    "reuse": 0.03725
+  },
+  "threads": 2,
+  "torch": "2.15.0+cpu",
+  "cpu": "Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",
+  "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+  "source_sha256": "9b864c27b02a8a5f3b1fad3c260668e9799dc5bb55e2c75a350151a1f5b0946d"
+}

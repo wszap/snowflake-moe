@@ -1,0 +1,181 @@
+{
+  "ring": {
+    "ms": {
+      "original": 7.07125,
+      "last": 6.0235,
+      "quiet": 4.63485,
+      "cached": 3.4317,
+      "packed_only": 5.2742,
+      "both": 3.91065
+    },
+    "paired_reduction_pct_median_min_max_wins": {
+      "original->last": [
+        16.418101123276518,
+        14.474908645225726,
+        20.245791168878647,
+        5
+      ],
+      "last->quiet": [
+        20.92870506747342,
+        12.874829462147675,
+        24.351263103626042,
+        5
+      ],
+      "quiet->cached": [
+        27.26949092203631,
+        22.559190267050333,
+        34.685897919970465,
+        5
+      ],
+      "quiet->packed_only": [
+        -6.9387358814201106,
+        -15.346090759978148,
+        6.198019544651201,
+        1
+      ],
+      "cached->both": [
+        -3.2767992624320508,
+        -18.018550396957945,
+        3.4223692573458697,
+        2
+      ],
+      "original->cached": [
+        51.46968357786812,
+        49.32121594804257,
+        55.83081776708505,
+        5
+      ],
+      "original->both": [
+        49.1175607771143,
+        44.69648223439986,
+        54.8766094829096,
+        5
+      ]
+    },
+    "prep_ms": [
+      1.4127,
+      0.0554
+    ],
+    "max_error": 1.9073486328125e-06
+  },
+  "text32": {
+    "ms": {
+      "original": 9.65455,
+      "last": 8.0767,
+      "quiet": 6.85585,
+      "cached": 4.3628,
+      "packed_only": 6.7972,
+      "both": 5.2068
+    },
+    "paired_reduction_pct_median_min_max_wins": {
+      "original->last": [
+        6.623362299659263,
+        3.0805543051111495,
+        16.343071401567133,
+        5
+      ],
+      "last->quiet": [
+        24.459309084353364,
+        15.115703195612074,
+        30.701617770163725,
+        5
+      ],
+      "quiet->cached": [
+        30.247543492930863,
+        26.378670266621672,
+        37.289322257634,
+        5
+      ],
+      "quiet->packed_only": [
+        -1.1795477556530543,
+        -21.136909527622105,
+        2.7645525707567287,
+        2
+      ],
+      "cached->both": [
+        -1.2178703411136027,
+        -25.196832079267818,
+        3.947006509581008,
+        1
+      ],
+      "original->cached": [
+        50.79846054716752,
+        46.92005401919872,
+        55.4681471430569,
+        5
+      ],
+      "original->both": [
+        49.41747106235154,
+        44.24753095690633,
+        51.142660092050875,
+        5
+      ]
+    },
+    "prep_ms": [
+      6.0045,
+      0.1146
+    ],
+    "max_error": 1.9073486328125e-06
+  },
+  "text128": {
+    "ms": {
+      "original": 17.2776,
+      "last": 14.70775,
+      "quiet": 12.06305,
+      "cached": 9.78025,
+      "packed_only": 11.34605,
+      "both": 9.33595
+    },
+    "paired_reduction_pct_median_min_max_wins": {
+      "original->last": [
+        15.25198373197576,
+        8.362071919675252,
+        19.310694994157917,
+        5
+      ],
+      "last->quiet": [
+        21.354048035899442,
+        14.877199419956455,
+        25.539414000245188,
+        5
+      ],
+      "quiet->cached": [
+        19.48754887837003,
+        15.063477723360752,
+        22.802690861763818,
+        5
+      ],
+      "quiet->packed_only": [
+        1.9105995046273638,
+        -7.405499450832509,
+        8.73991237705225,
+        4
+      ],
+      "cached->both": [
+        -1.8481122670688244,
+        -7.252459476363904,
+        11.226489554194163,
+        2
+      ],
+      "original->cached": [
+        46.82233513578172,
+        38.78665532699682,
+        47.91056378752974,
+        5
+      ],
+      "original->both": [
+        44.498876596228776,
+        41.831543596980644,
+        52.15249803213409,
+        5
+      ]
+    },
+    "prep_ms": [
+      6.0045,
+      0.1146
+    ],
+    "max_error": 1.6689300537109375e-06
+  },
+  "base_archive_sha256": "5716b9760643b6400a4c02280a98b946b42cc1a46904ce61722285f8b36645c2",
+  "protocol": "Extract over steps35-39 archive. python step41.py rerun41. Random interleaved CPU batch ns; exclude first 5 of 35 rounds, median within then across seeds. Prep ns: keys, bank. Last trims final layer positions only. Quiet also bypasses cell diagnostics and simplifies cell forward. Cached adds static keys (skips connect diagnostics too); packed_only adds combined bank instead; both adds both. No answer cache. Text batch 2 next-character only, ring batch 28 two calls. Timings exclude model loading and prep."
+}

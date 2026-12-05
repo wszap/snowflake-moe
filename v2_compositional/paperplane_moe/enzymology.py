@@ -363,12 +363,26 @@ class Enzymology:
             return 0
         n = 0
         for sid in parent_slot_ids:
-            pool = self.pools[int(sid) % self.n_slots]
+            if not 0 <= int(sid) < self.n_slots:
+                raise IndexError(sid)
+            pool = self.pools[int(sid)]
             if pool.duplicate(step, self.mutation) is not None:
                 n += 1
         return n
 
     # ------------------------------------------------------------ 观测 / 重放
+    def expand_experts(self, step, parents):
+        import copy
+        self.on_divide(step, parents)
+        for parent in parents:
+            child=copy.deepcopy(self.pools[int(parent)])
+            child.slot_id=len(self.pools)
+            child._events.clear()
+            for species in child.species:
+                species.slot_id=child.slot_id
+            self.pools.append(child)
+        self.n_slots=len(self.pools)
+
     def collect_events(self) -> List[dict]:
         out: List[dict] = []
         for p in self.pools:
@@ -384,6 +398,7 @@ class Enzymology:
         for ev in self.collect_events():
             fields = {k: v for k, v in ev.items()
                       if k not in ("kind", "step", "event")}
+            if hasattr(self,"cell_id"): fields["cell_id"]=self.cell_id
             rec.emit(ev["kind"], int(ev.get("step", step or 0)), **fields)
             n += 1
         return n

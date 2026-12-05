@@ -90,13 +90,20 @@ def build_bio(a, cfg, vocab, n_start, device):
         snowflake_v4.SnowflakeB = _make_v10_cls(a)
     else:
         raise ValueError(a.cell_type)
-    return SnowflakeLMV4(
+    model = SnowflakeLMV4(
         vocab_size=vocab, d=a.d, n=n_start, L=a.L, h=a.h,
         n_cells=a.n_cells, seq_len=a.seq_len, rank=a.rank, temp=a.temp,
         n_head=a.n_head, scaffold_top_k=a.scaffold_top_k,
         select_mode=a.select_mode, variant=a.variant,
         shared_mult=a.shared_mult, seed=a.seed,
         clone_temp=a.clone_temp, groups=0).to(device)
+    model.causal_bio_route = getattr(a,"causal_bio_route","off")
+    if model.causal_bio_route != "off":
+        if a.cell_type != "residual" or getattr(a,"compose_chunk",1)!=1:
+            raise ValueError("causal route requires residual cells and chunk=1")
+        for cell in all_cells(model):
+            cell.chunk_size=1
+    return model
 
 
 def cfg_from_args(a):
@@ -222,6 +229,7 @@ def main():
     ap.add_argument("--eval-batches", type=int, default=20)
     ap.add_argument("--no-bf16", dest="bf16", action="store_false",
                     default=True)
+    ap.add_argument("--causal-bio-route",choices=["off","constant","adaptive","weighted","demand"],default="off")
     a = ap.parse_args()
 
     device = resolve_device(a.device)
@@ -256,14 +264,13 @@ def main():
     cells = all_cells(model)
     # ---- V1.003 酶学：每 expert slot 一个区室酶池 ----
     # 默认 enabled=False ⇒ factors 全 1.0、零事件 ⇒ 301 点 loss/eff 零污染不破
-    enz = Enzymology(n_slots=min(int(getattr(a, "compose_k", 16)), 16),
-                     seed=a.seed,
-                     enabled=bool(cfg.enable and cfg.enzyme),
-                     state_every=500)
-    for c in cells:
-        if hasattr(c, "gate_comp"):
-            c.enzymology = enz
-            c.enzyme_factors = None
+    pools=[]
+    if a.cell_type=="residual" and cfg.enable and cfg.enzyme and a.enz_rate_mode in ("off","amp"):
+        for i,c in enumerate(cells):
+            pool=Enzymology(n_slots=c.n,seed=a.seed+i,enabled=True,state_every=500)
+            pool.cell_id=i
+            pools.append((c,pool))
+            c.enzymology=pool
     # ---- V1.004：构造酶速率控制器（纯 Python，不进 model.parameters）----
     # off / amp 档【完全不实例化】：opt 分组与 lr 逐位不变（零污染硬前置）。
     # cat 系强制关闭旧 `ci·term` 前向，避免两个机制混在一起。
@@ -335,11 +342,8 @@ def main():
         for pg in opt.param_groups:
             pg["lr"] = lr
         # ---- V1.003：酶状态 → 本步各区室催化系数（默认全 1.0）----
-        if cfg.enable and hasattr(cells[0], "enzymology"):
-            fs = enz.factors()
-            for c in cells:
-                if hasattr(c, "gate_comp"):
-                    c.enzyme_factors = fs
+        for c,enz in pools:
+            c.enzyme_factors=enz.factors()
         x, y = get_batch("train")
         x, y = x.to(device), y.to(device)
 
@@ -381,8 +385,9 @@ def main():
             events.append(dict(step=step, event="divide", K=K,
                                parents=busy, cell_type=a.cell_type))
             tel.on_divide(step, n0, K, busy, a.cell_type, b0, b1)
-            if cfg.enable:
-                enz.on_divide(step, busy)      # 基因复制 + 漂变，谱系写事件
+            for c,enz in pools:
+                enz.expand_experts(step,busy)
+                c.enzyme_factors=enz.factors()      # 基因复制 + 漂变，谱系写事件
             print("[split] step %d  %d→%d  params=%s  cell=%s" %
                   (step, n0, n0 + K,
                    format(sum(p.numel() for p in model.parameters()), ","),
@@ -461,8 +466,8 @@ def main():
         opt.step()
         # ---- V1.003：底物 = 各专家 slot 本步真实前向统计量 ----
         # 叶绿体转底物 / 线粒体给 ATP / 血液两类忆点汇合 / 产物抑制负反馈
-        if cfg.enable and hasattr(cells[0], "enzymology"):
-            obs = getattr(cells[0], "_substrate_obs", None) or [0.0] * enz.n_slots
+        for c,enz in pools:
+            obs=c._substrate_obs
             ratio = float(atp.balance) / max(1.0, float(cfg.budget_init))
             enz.observe(step, obs, atp_ratio=ratio,
                         blood_info=float(len(blood.points("info"))),

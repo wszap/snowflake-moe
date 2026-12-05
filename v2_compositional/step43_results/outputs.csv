@@ -1,0 +1,281 @@
+﻿length,seed,mode,prompt_id,prefix,generated
+8,10,original,0, of cere, the the the the t the t
+8,10,original,1,g the wi,n the the the the the th
+8,10,original,2,the ange, the the the the the the
+8,10,original,3,hing mig,he the the the the the t
+8,10,full_fast,0, of cere, the the the the t the t
+8,10,full_fast,1,g the wi,n the the the the the th
+8,10,full_fast,2,the ange, the the the the the the
+8,10,full_fast,3,hing mig,he the the the the the t
+8,10,kv_base,0, of cere, the the the the t the t
+8,10,kv_base,1,g the wi,n the the the the the th
+8,10,kv_base,2,the ange, the the the the the the
+8,10,kv_base,3,hing mig,he the the the the the t
+8,10,kv_fast,0, of cere, the the the the t the t
+8,10,kv_fast,1,g the wi,n the the the the the th
+8,10,kv_fast,2,the ange, the the the the the the
+8,10,kv_fast,3,hing mig,he the the the the the t
+8,11,original,0, of cere, the the the the the the
+8,11,original,1,g the wi,the the the the the the 
+8,11,original,2,the ange, the the the the the the
+8,11,original,3,hing mig, the the the the the the
+8,11,full_fast,0, of cere, the the the the the the
+8,11,full_fast,1,g the wi,the the the the the the 
+8,11,full_fast,2,the ange, the the the the the the
+8,11,full_fast,3,hing mig, the the the the the the
+8,11,kv_base,0, of cere, the the the the the the
+8,11,kv_base,1,g the wi,the the the the the the 
+8,11,kv_base,2,the ange, the the the the the the
+8,11,kv_base,3,hing mig, the the the the the the
+8,11,kv_fast,0, of cere, the the the the the the
+8,11,kv_fast,1,g the wi,the the the the the the 
+8,11,kv_fast,2,the ange, the the the the the the
+8,11,kv_fast,3,hing mig, the the the the the the
+8,12,original,0, of cere, t the the the the the t
+8,12,original,1,g the wi,the the the the t the t 
+8,12,original,2,the ange, t the the the the the t
+8,12,original,3,hing mig, t the the the the the t
+8,12,full_fast,0, of cere, t the the the the the t
+8,12,full_fast,1,g the wi,the the the the t the t 
+8,12,full_fast,2,the ange, t the the the the the t
+8,12,full_fast,3,hing mig, t the the the the the t
+8,12,kv_base,0, of cere, t the the the the the t
+8,12,kv_base,1,g the wi,the the the the t the t 
+8,12,kv_base,2,the ange, t the the the the the t
+8,12,kv_base,3,hing mig, t the the the the the t
+8,12,kv_fast,0, of cere, t the the the the the t
+8,12,kv_fast,1,g the wi,the the the the t the t 
+8,12,kv_fast,2,the ange, t the the the the the t
+8,12,kv_fast,3,hing mig, t the the the the the t
+8,13,original,0, of cere, the the the the the the
+8,13,original,1,g the wi,n the the the the the th
+8,13,original,2,the ange, the the the the the the
+8,13,original,3,hing mig, the the the the the the
+8,13,full_fast,0, of cere, the the the the the the
+8,13,full_fast,1,g the wi,n the the the the the th
+8,13,full_fast,2,the ange, the the the the the the
+8,13,full_fast,3,hing mig, the the the the the the
+8,13,kv_base,0, of cere, the the the the the the
+8,13,kv_base,1,g the wi,n the the the the the th
+8,13,kv_base,2,the ange, the the the the the the
+8,13,kv_base,3,hing mig, the the the the the the
+8,13,kv_fast,0, of cere, the the the the the the
+8,13,kv_fast,1,g the wi,n the the the the the th
+8,13,kv_fast,2,the ange, the the the the the the
+8,13,kv_fast,3,hing mig, the the the the the the
+8,14,original,0, of cere, the the the the the the
+8,14,original,1,g the wi,the the the the the the 
+8,14,original,2,the ange, the the the the the the
+8,14,original,3,hing mig, the the the the the the
+8,14,full_fast,0, of cere, the the the the the the
+8,14,full_fast,1,g the wi,the the the the the the 
+8,14,full_fast,2,the ange, the the the the the the
+8,14,full_fast,3,hing mig, the the the the the the
+8,14,kv_base,0, of cere, the the the the the the
+8,14,kv_base,1,g the wi,the the the the the the 
+8,14,kv_base,2,the ange, the the the the the the
+8,14,kv_base,3,hing mig, the the the the the the
+8,14,kv_fast,0, of cere, the the the the the the
+8,14,kv_fast,1,g the wi,the the the the the the 
+8,14,kv_fast,2,the ange, the the the the the the
+8,14,kv_fast,3,hing mig, the the the the the the
+32,10,original,0,"
+One day, something special happ", the the the the the the
+32,10,original,1,ends continued their walk to the, the the the the the the
+32,10,original,2,"parted, they laded us with such ",the the the the the the 
+32,10,original,3,k of us as if we walked accordin, the the the the the the
+32,10,full_fast,0,"
+One day, something special happ", the the the the the the
+32,10,full_fast,1,ends continued their walk to the, the the the the the the
+32,10,full_fast,2,"parted, they laded us with such ",the the the the the the 
+32,10,full_fast,3,k of us as if we walked accordin, the the the the the the
+32,10,kv_base,0,"
+One day, something special happ", the the the the the the
+32,10,kv_base,1,ends continued their walk to the, the the the the the the
+32,10,kv_base,2,"parted, they laded us with such ",the the the the the the 
+32,10,kv_base,3,k of us as if we walked accordin, the the the the the the
+32,10,kv_fast,0,"
+One day, something special happ", the the the the the the
+32,10,kv_fast,1,ends continued their walk to the, the the the the the the
+32,10,kv_fast,2,"parted, they laded us with such ",the the the the the the 
+32,10,kv_fast,3,k of us as if we walked accordin, the the the the the the
+32,11,original,0,"
+One day, something special happ", the the the t the the t
+32,11,original,1,ends continued their walk to the, the the the t the the t
+32,11,original,2,"parted, they laded us with such ",the the the the the the 
+32,11,original,3,k of us as if we walked accordin,d the the the the the th
+32,11,full_fast,0,"
+One day, something special happ", the the the t the the t
+32,11,full_fast,1,ends continued their walk to the, the the the t the the t
+32,11,full_fast,2,"parted, they laded us with such ",the the the the the the 
+32,11,full_fast,3,k of us as if we walked accordin,d the the the the the th
+32,11,kv_base,0,"
+One day, something special happ", the the the t the the t
+32,11,kv_base,1,ends continued their walk to the, the the the t the the t
+32,11,kv_base,2,"parted, they laded us with such ",the the the the the the 
+32,11,kv_base,3,k of us as if we walked accordin,d the the the the the th
+32,11,kv_fast,0,"
+One day, something special happ", the the the t the the t
+32,11,kv_fast,1,ends continued their walk to the, the the the t the the t
+32,11,kv_fast,2,"parted, they laded us with such ",the the the the the the 
+32,11,kv_fast,3,k of us as if we walked accordin,d the the the the the th
+32,12,original,0,"
+One day, something special happ", the the the t the the t
+32,12,original,1,ends continued their walk to the, the the the t t the the
+32,12,original,2,"parted, they laded us with such ",the the the the the the 
+32,12,original,3,k of us as if we walked accordin, t the the the t the the
+32,12,full_fast,0,"
+One day, something special happ", the the the t the the t
+32,12,full_fast,1,ends continued their walk to the, the the the t t the the
+32,12,full_fast,2,"parted, they laded us with such ",the the the the the the 
+32,12,full_fast,3,k of us as if we walked accordin, t the the the t the the
+32,12,kv_base,0,"
+One day, something special happ", the the the t the the t
+32,12,kv_base,1,ends continued their walk to the, the the the t t the the
+32,12,kv_base,2,"parted, they laded us with such ",the the the the the the 
+32,12,kv_base,3,k of us as if we walked accordin, t the the the t the the
+32,12,kv_fast,0,"
+One day, something special happ", the the the t the the t
+32,12,kv_fast,1,ends continued their walk to the, the the the t t the the
+32,12,kv_fast,2,"parted, they laded us with such ",the the the the the the 
+32,12,kv_fast,3,k of us as if we walked accordin, t the the the t the the
+32,13,original,0,"
+One day, something special happ", the the the the the the
+32,13,original,1,ends continued their walk to the, the the the the the the
+32,13,original,2,"parted, they laded us with such ",the the the the the the 
+32,13,original,3,k of us as if we walked accordin, the the the the the the
+32,13,full_fast,0,"
+One day, something special happ", the the the the the the
+32,13,full_fast,1,ends continued their walk to the, the the the the the the
+32,13,full_fast,2,"parted, they laded us with such ",the the the the the the 
+32,13,full_fast,3,k of us as if we walked accordin, the the the the the the
+32,13,kv_base,0,"
+One day, something special happ", the the the the the the
+32,13,kv_base,1,ends continued their walk to the, the the the the the the
+32,13,kv_base,2,"parted, they laded us with such ",the the the the the the 
+32,13,kv_base,3,k of us as if we walked accordin, the the the the the the
+32,13,kv_fast,0,"
+One day, something special happ", the the the the the the
+32,13,kv_fast,1,ends continued their walk to the, the the the the the the
+32,13,kv_fast,2,"parted, they laded us with such ",the the the the the the 
+32,13,kv_fast,3,k of us as if we walked accordin, the the the the the the
+32,14,original,0,"
+One day, something special happ", the the the the the the
+32,14,original,1,ends continued their walk to the, the the the the the the
+32,14,original,2,"parted, they laded us with such ",the the the the the the 
+32,14,original,3,k of us as if we walked accordin, the the the the the the
+32,14,full_fast,0,"
+One day, something special happ", the the the the the the
+32,14,full_fast,1,ends continued their walk to the, the the the the the the
+32,14,full_fast,2,"parted, they laded us with such ",the the the the the the 
+32,14,full_fast,3,k of us as if we walked accordin, the the the the the the
+32,14,kv_base,0,"
+One day, something special happ", the the the the the the
+32,14,kv_base,1,ends continued their walk to the, the the the the the the
+32,14,kv_base,2,"parted, they laded us with such ",the the the the the the 
+32,14,kv_base,3,k of us as if we walked accordin, the the the the the the
+32,14,kv_fast,0,"
+One day, something special happ", the the the the the the
+32,14,kv_fast,1,ends continued their walk to the, the the the the the the
+32,14,kv_fast,2,"parted, they laded us with such ",the the the the the the 
+32,14,kv_fast,3,k of us as if we walked accordin, the the the the the the
+96,10,original,0,s so excited! He knocked on the big door and the king welcomed him with a warm smile. The king h,e the the the the the th
+96,10,original,1,"him. So, he asked the owl for help. The owl flew down and pushed the rock with her strong wings.", the the the the the the
+96,10,original,2,"l followed with him. And power was given unto them over the fourth part of the earth, to kill wi",n the the the the the th
+96,10,original,3," opened the fourth seal, I heard the voice of the fourth beast say, Come and see.
+And I looked, ",the the the the the the 
+96,10,full_fast,0,s so excited! He knocked on the big door and the king welcomed him with a warm smile. The king h,e the the the the the th
+96,10,full_fast,1,"him. So, he asked the owl for help. The owl flew down and pushed the rock with her strong wings.", the the the the the the
+96,10,full_fast,2,"l followed with him. And power was given unto them over the fourth part of the earth, to kill wi",n the the the the the th
+96,10,full_fast,3," opened the fourth seal, I heard the voice of the fourth beast say, Come and see.
+And I looked, ",the the the the the the 
+96,10,kv_base,0,s so excited! He knocked on the big door and the king welcomed him with a warm smile. The king h,e the the the the the th
+96,10,kv_base,1,"him. So, he asked the owl for help. The owl flew down and pushed the rock with her strong wings.", the the the the the the
+96,10,kv_base,2,"l followed with him. And power was given unto them over the fourth part of the earth, to kill wi",n the the the the the th
+96,10,kv_base,3," opened the fourth seal, I heard the voice of the fourth beast say, Come and see.
+And I looked, ",the the the the the the 
+96,10,kv_fast,0,s so excited! He knocked on the big door and the king welcomed him with a warm smile. The king h,e the the the the the th
+96,10,kv_fast,1,"him. So, he asked the owl for help. The owl flew down and pushed the rock with her strong wings.", the the the the the the
+96,10,kv_fast,2,"l followed with him. And power was given unto them over the fourth part of the earth, to kill wi",n the the the the the th
+96,10,kv_fast,3," opened the fourth seal, I heard the voice of the fourth beast say, Come and see.
+And I looked, ",the the the the the the 
+96,11,original,0,s so excited! He knocked on the big door and the king welcomed him with a warm smile. The king h,e the the the the the th
+96,11,original,1,"him. So, he asked the owl for help. The owl flew down and pushed the rock with her strong wings.", the the the the the the
+96,11,original,2,"l followed with him. And power was given unto them over the fourth part of the earth, to kill wi",the the the the the the 
+96,11,original,3," opened the fourth seal, I heard the voice of the fourth beast say, Come and see.
+And I looked, ",the the the the the the 
+96,11,full_fast,0,s so excited! He knocked on the big door and the king welcomed him with a warm smile. The king h,e the the the the the th
+96,11,full_fast,1,"him. So, he asked the owl for help. The owl flew down and pushed the rock with her strong wings.", the the the the the the
+96,11,full_fast,2,"l followed with him. And power was given unto them over the fourth part of the earth, to kill wi",the the the the the the 
+96,11,full_fast,3," opened the fourth seal, I heard the voice of the fourth beast say, Come and see.
+And I looked, ",the the the the the the 
+96,11,kv_base,0,s so excited! He knocked on the big door and the king welcomed him with a warm smile. The king h,e the the the the the th
+96,11,kv_base,1,"him. So, he asked the owl for help. The owl flew down and pushed the rock with her strong wings.", the the the the the the
+96,11,kv_base,2,"l followed with him. And power was given unto them over the fourth part of the earth, to kill wi",the the the the the the 
+96,11,kv_base,3," opened the fourth seal, I heard the voice of the fourth beast say, Come and see.
+And I looked, ",the the the the the the 
+96,11,kv_fast,0,s so excited! He knocked on the big door and the king welcomed him with a warm smile. The king h,e the the the the the th
+96,11,kv_fast,1,"him. So, he asked the owl for help. The owl flew down and pushed the rock with her strong wings.", the the the the the the
+96,11,kv_fast,2,"l followed with him. And power was given unto them over the fourth part of the earth, to kill wi",the the the the the the 
+96,11,kv_fast,3," opened the fourth seal, I heard the voice of the fourth beast say, Come and see.
+And I looked, ",the the the the the the 
+96,12,original,0,s so excited! He knocked on the big door and the king welcomed him with a warm smile. The king h,e the the the the the th
+96,12,original,1,"him. So, he asked the owl for help. The owl flew down and pushed the rock with her strong wings.", the the the the the the
+96,12,original,2,"l followed with him. And power was given unto them over the fourth part of the earth, to kill wi",n the the the the the t 
+96,12,original,3," opened the fourth seal, I heard the voice of the fourth beast say, Come and see.
+And I looked, ",the the the the the the 
+96,12,full_fast,0,s so excited! He knocked on the big door and the king welcomed him with a warm smile. The king h,e the the the the the th
+96,12,full_fast,1,"him. So, he asked the owl for help. The owl flew down and pushed the rock with her strong wings.", the the the the the the
+96,12,full_fast,2,"l followed with him. And power was given unto them over the fourth part of the earth, to kill wi",n the the the the the t 
+96,12,full_fast,3," opened the fourth seal, I heard the voice of the fourth beast say, Come and see.
+And I looked, ",the the the the the the 
+96,12,kv_base,0,s so excited! He knocked on the big door and the king welcomed him with a warm smile. The king h,e the the the the the th
+96,12,kv_base,1,"him. So, he asked the owl for help. The owl flew down and pushed the rock with her strong wings.", the the the the the the
+96,12,kv_base,2,"l followed with him. And power was given unto them over the fourth part of the earth, to kill wi",n the the the the the t 
+96,12,kv_base,3," opened the fourth seal, I heard the voice of the fourth beast say, Come and see.
+And I looked, ",the the the the the the 
+96,12,kv_fast,0,s so excited! He knocked on the big door and the king welcomed him with a warm smile. The king h,e the the the the the th
+96,12,kv_fast,1,"him. So, he asked the owl for help. The owl flew down and pushed the rock with her strong wings.", the the the the the the
+96,12,kv_fast,2,"l followed with him. And power was given unto them over the fourth part of the earth, to kill wi",n the the the the the t 
+96,12,kv_fast,3," opened the fourth seal, I heard the voice of the fourth beast say, Come and see.
+And I looked, ",the the the the the the 
+96,13,original,0,s so excited! He knocked on the big door and the king welcomed him with a warm smile. The king h,e the the the the the th
+96,13,original,1,"him. So, he asked the owl for help. The owl flew down and pushed the rock with her strong wings.", the the the the the the
+96,13,original,2,"l followed with him. And power was given unto them over the fourth part of the earth, to kill wi",n the the the the the th
+96,13,original,3," opened the fourth seal, I heard the voice of the fourth beast say, Come and see.
+And I looked, ",the the the the the the 
+96,13,full_fast,0,s so excited! He knocked on the big door and the king welcomed him with a warm smile. The king h,e the the the the the th
+96,13,full_fast,1,"him. So, he asked the owl for help. The owl flew down and pushed the rock with her strong wings.", the the the the the the
+96,13,full_fast,2,"l followed with him. And power was given unto them over the fourth part of the earth, to kill wi",n the the the the the th
+96,13,full_fast,3," opened the fourth seal, I heard the voice of the fourth beast say, Come and see.
+And I looked, ",the the the the the the 
+96,13,kv_base,0,s so excited! He knocked on the big door and the king welcomed him with a warm smile. The king h,e the the the the the th
+96,13,kv_base,1,"him. So, he asked the owl for help. The owl flew down and pushed the rock with her strong wings.", the the the the the the
+96,13,kv_base,2,"l followed with him. And power was given unto them over the fourth part of the earth, to kill wi",n the the the the the th
+96,13,kv_base,3," opened the fourth seal, I heard the voice of the fourth beast say, Come and see.
+And I looked, ",the the the the the the 
+96,13,kv_fast,0,s so excited! He knocked on the big door and the king welcomed him with a warm smile. The king h,e the the the the the th
+96,13,kv_fast,1,"him. So, he asked the owl for help. The owl flew down and pushed the rock with her strong wings.", the the the the the the
+96,13,kv_fast,2,"l followed with him. And power was given unto them over the fourth part of the earth, to kill wi",n the the the the the th
+96,13,kv_fast,3," opened the fourth seal, I heard the voice of the fourth beast say, Come and see.
+And I looked, ",the the the the the the 
+96,14,original,0,s so excited! He knocked on the big door and the king welcomed him with a warm smile. The king h,e the the the the the th
+96,14,original,1,"him. So, he asked the owl for help. The owl flew down and pushed the rock with her strong wings.", the the the the the the
+96,14,original,2,"l followed with him. And power was given unto them over the fourth part of the earth, to kill wi",the the the the the the 
+96,14,original,3," opened the fourth seal, I heard the voice of the fourth beast say, Come and see.
+And I looked, ",the the the the the the 
+96,14,full_fast,0,s so excited! He knocked on the big door and the king welcomed him with a warm smile. The king h,e the the the the the th
+96,14,full_fast,1,"him. So, he asked the owl for help. The owl flew down and pushed the rock with her strong wings.", the the the the the the
+96,14,full_fast,2,"l followed with him. And power was given unto them over the fourth part of the earth, to kill wi",the the the the the the 
+96,14,full_fast,3," opened the fourth seal, I heard the voice of the fourth beast say, Come and see.
+And I looked, ",the the the the the the 
+96,14,kv_base,0,s so excited! He knocked on the big door and the king welcomed him with a warm smile. The king h,e the the the the the th
+96,14,kv_base,1,"him. So, he asked the owl for help. The owl flew down and pushed the rock with her strong wings.", the the the the the the
+96,14,kv_base,2,"l followed with him. And power was given unto them over the fourth part of the earth, to kill wi",the the the the the the 
+96,14,kv_base,3," opened the fourth seal, I heard the voice of the fourth beast say, Come and see.
+And I looked, ",the the the the the the 
+96,14,kv_fast,0,s so excited! He knocked on the big door and the king welcomed him with a warm smile. The king h,e the the the the the th
+96,14,kv_fast,1,"him. So, he asked the owl for help. The owl flew down and pushed the rock with her strong wings.", the the the the the the
+96,14,kv_fast,2,"l followed with him. And power was given unto them over the fourth part of the earth, to kill wi",the the the the the the 
+96,14,kv_fast,3," opened the fourth seal, I heard the voice of the fourth beast say, Come and see.
+And I looked, ",the the the the the the 

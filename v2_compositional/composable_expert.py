@@ -48,7 +48,13 @@ class ComposableExpert(nn.Module):
                  hinge_low=0.3, hinge_low_coef=1.0, use_hinge_low=False,
                  sharp_warn=0.7, log_sharp=False,
                  min_eff_organs=0, seed=0, mem_budget_mb=256.0,
-                 context_mode="direct"):
+                 context_mode="direct",
+                 # ---- 修正项 1：per-expert gate（默认关闭，保持向后兼容）----
+                 gate_mode="shared", gate_init=0.0,
+                 # ---- 修正项 2：路由温度退火 + 可学习温度（默认关闭）----
+                 router_temp_anneal=False, tau_init=2.0, tau_final=0.5,
+                 tau_schedule="linear", tau_learnable=False,
+                 tau_clip=(0.05, 100.0)):
         super().__init__()
         self.d, self.n, self.h = d, n_organelles, h
         self.rank = rank                    # 仅为兼容旧签名，新版不再限制容量
@@ -74,6 +80,12 @@ class ComposableExpert(nn.Module):
         # ``connected`` is retained for an ablation.  Its dense N x N graph
         # construction is not part of the fast sparse-payload path.
         self.context_mode = context_mode
+        self.dispatch = "gather"
+        self.composition = "parallel"
+        self.balance_weight = 0.
+        self.orthogonal_weight = 0.
+        self.regularization = None
+        self.sample_diagnostics = True
 
         g = torch.Generator().manual_seed(seed)
 
@@ -99,7 +111,36 @@ class ComposableExpert(nn.Module):
                                            generator=g) * s2)
 
         # ---- 零门：起步 g=0 ⇒ 严格恒等；且 E1/E2 随机 ⇒ g 有梯度，不会死锁 ----
-        self.gate = nn.Parameter(torch.zeros(1))
+        # 修正项 1：把「单个共享标量 gate」换成「每个专家独立 gate」。
+        #   gate_mode="shared"     → gate 形状 [1]（旧路径，默认，行为完全不变）
+        #   gate_mode="per_expert" → gate 形状 [n]，第 i 个门只缩放第 i 个专家的载荷
+        # 语义：out = base(x) + Σ_i (w_i · g_i) · (silu(x E1_i) E2_i)
+        if gate_mode not in ("shared", "per_expert"):
+            raise ValueError("gate_mode must be 'shared' or 'per_expert'")
+        self.gate_mode = gate_mode
+        self.per_expert_gate = (gate_mode == "per_expert")
+        if self.per_expert_gate:
+            self.gate = nn.Parameter(torch.full((n_organelles,),
+                                                float(gate_init)))
+        else:
+            self.gate = nn.Parameter(torch.zeros(1))
+
+        # ---- 修正项 2：路由温度 τ（logits / τ），默认 τ=1 ⇒ 旧行为 ----
+        #   router_temp_anneal=False → τ ≡ 1（旧路径）
+        #   退火形态：linear τ=τ0+(τ1-τ0)p；exp τ=τ0·(τ1/τ0)^p，p∈[0,1]
+        #   tau_learnable=True → 在退火基准上乘 exp(log_tau)，log_tau 初始 0
+        if tau_schedule not in ("linear", "exp"):
+            raise ValueError("tau_schedule must be 'linear' or 'exp'")
+        if min(tau_init, tau_final, tau_clip[0]) <= 0 or tau_clip[0] > tau_clip[1]:
+            raise ValueError("temperatures must be positive and clip bounds ordered")
+        self.router_temp_anneal = bool(router_temp_anneal)
+        self.tau_init, self.tau_final = float(tau_init), float(tau_final)
+        self.tau_schedule = tau_schedule
+        self.tau_learnable = bool(tau_learnable)
+        self.tau_clip = (float(tau_clip[0]), float(tau_clip[1]))
+        self._tau_progress = 0.0
+        if self.tau_learnable:
+            self.log_tau = nn.Parameter(torch.zeros(1))
 
         self.head = nn.Linear(d, d, bias=False)
         self.register_buffer("mix_ema", torch.ones(n_organelles) / n_organelles)
@@ -142,6 +183,27 @@ class ComposableExpert(nn.Module):
         return x.view(B, self.seq_len // self.chunk_size,
                       self.chunk_size, d).reshape(-1, self.chunk_size, d)
 
+    # ------------------------------------------------------------ 温度调度
+    def set_tau_progress(self, frac):
+        """训练器每个 step 调用一次：frac∈[0,1] 表示退火进度。"""
+        frac = float(frac)
+        self._tau_progress = 0.0 if frac < 0 else (1.0 if frac > 1 else frac)
+
+    def current_tau(self):
+        """当前路由温度。未开退火时恒为 1.0（旧行为）；可学习时返回张量以保梯度。"""
+        if not self.router_temp_anneal:
+            base = 1.0
+        elif self.tau_schedule == "exp":
+            base = self.tau_init * (self.tau_final / self.tau_init) \
+                ** self._tau_progress
+        else:
+            base = self.tau_init + (self.tau_final - self.tau_init) \
+                * self._tau_progress
+        if not self.tau_learnable:
+            return base
+        lo, hi = self.tau_clip
+        return (base * torch.exp(self.log_tau)).clamp(lo, hi)
+
     # ------------------------------------------------------------ 前向
     def forward(self, x, perm=None, force_mix=None):
         N, d = x.shape
@@ -159,20 +221,35 @@ class ComposableExpert(nn.Module):
         xc = self._chunk_view(x)                      # [C, P, d]
         C, P, _ = xc.shape
         xsum = xc.mean(1)
-        wiring = F.softmax(xsum @ key.T / math.sqrt(self.d) * self.temp, dim=-1)
+        logits = xsum @ key.T / math.sqrt(self.d) * self.temp
+        # 修正项 2：路由温度。τ=1 时此行等价于旧实现（默认关闭）。
+        _tau = self.current_tau()
+        if not (isinstance(_tau, float) and _tau == 1.0):
+            logits = logits / _tau
+        if (self.renorm and not self.sample_diagnostics and
+                self.min_eff_organs == 0 and force_mix is None and perm is None):
+            values, topi = logits.topk(self.k, dim=-1)
+            topw = values.softmax(dim=-1)
+        else:
+            wiring = logits.softmax(dim=-1)
+            if self.min_eff_organs > 0:
+                wiring = self.enforce_min_effective(wiring, self.min_eff_organs)
+            if force_mix is not None:
+                fm = force_mix.unsqueeze(0) if force_mix.dim() == 1 else force_mix
+                wiring = fm.to(wiring.dtype).expand(C, -1)
+            elif perm is not None:
+                wiring = wiring[perm]
+            topw, topi = wiring.topk(self.k, dim=-1)
+            if self.renorm:
+                topw = topw / topw.sum(-1, keepdim=True).clamp_min(1e-9)
 
-        if self.min_eff_organs > 0:
-            wiring = self.enforce_min_effective(wiring, self.min_eff_organs)
-        if force_mix is not None:
-            fm = force_mix.unsqueeze(0) if force_mix.dim() == 1 else force_mix
-            wiring = fm.to(wiring.dtype).expand(C, -1)
-        elif perm is not None:
-            wiring = wiring[perm]
-
-        # ---------- ① 自主选：top-k 忆点（内生 wiring，无外部路由器）----------
-        topw, topi = torch.topk(wiring, self.k, dim=-1)       # [C, k]
-        if self.renorm:
-            topw = topw / topw.sum(-1, keepdim=True).clamp_min(1e-9)
+        # 修正项 1：门的作用位置。
+        #   shared     → mixw = topw · g      （旧路径：先混合再乘标量，完全等价）
+        #   per_expert → mixw = topw · g[topi]（每个专家在自己的载荷上单独缩放到 gate）
+        if self.per_expert_gate:
+            mixw = topw * self.gate[topi]
+        else:
+            mixw = topw * self.gate
 
         # ---------- ② 共享基底（公共通道）----------
         out = F.silu(xc @ self.W1_base) @ self.W2_base + self.b2   # [C,P,d]
@@ -180,14 +257,48 @@ class ComposableExpert(nn.Module):
         # ---------- ③ 拼：各自非线性 → 加权求和（≡ 隐层拼接）----------
         # 显存安全阀：need 是一次性 gather 的 [C,k,d,h_cell] 占用(MB)
         need = C * self.k * d * self.h_cell * 4.0 / (1024 ** 2)
-        if need > self.mem_budget_mb:
+        self.regularization = None
+        if self.training and self.balance_weight:
+            load = torch.bincount(topi.flatten(), minlength=self.n).to(logits.dtype)
+            probability = logits.softmax(-1).mean(0)
+            self.regularization = self.balance_weight * self.n * (probability * load / topi.numel()).sum()
+        if self.training and self.orthogonal_weight and self.n > 1:
+            weights = F.normalize(torch.cat((self.E1.flatten(1), self.E2.flatten(1)), 1), dim=1)
+            gram = weights @ weights.T
+            penalty = self.orthogonal_weight * gram.triu(1).square().sum() * 2 / (self.n * (self.n-1))
+            self.regularization = penalty if self.regularization is None else self.regularization + penalty
+        if self.composition != "parallel":
+            comp = torch.zeros_like(out)
+            previous = None
+            for slot in range(self.k):
+                ids = topi[:, slot]
+                inp = xc + comp if self.composition in ("tandem", "cross_tandem") else xc
+                hidden = F.silu(torch.bmm(inp, self.E1[ids]))
+                if previous is not None and self.composition in ("cross", "cross_tandem"):
+                    hidden = hidden * (1 + previous.roll(1, dims=-1).tanh())
+                previous = hidden
+                delta = torch.bmm(hidden, self.E2[ids])
+                comp = comp + mixw[:, slot, None, None] * delta
+            self._lowmem_used = True
+        elif self.dispatch == "grouped":
+            order = topi.flatten().argsort()
+            chunks = order // self.k
+            ordered = xc.index_select(0, chunks)
+            ids, counts = topi.flatten()[order].unique_consecutive(return_counts=True)
+            pieces = []
+            for expert, block in zip(ids.tolist(), ordered.split(counts.tolist())):
+                pieces.append(F.silu(block @ self.E1[expert]) @ self.E2[expert])
+            weighted = torch.cat(pieces) * mixw.flatten()[order, None, None]
+            comp = torch.zeros_like(out).index_add(0, chunks, weighted)
+            self._lowmem_used = False
+        elif need > self.mem_budget_mb:
             # 逐 slot：峰值 [C,d,h_cell]，为一次性版的 1/k
             comp = torch.zeros_like(out)
             for _i in range(self.k):
                 E1i = self.E1.index_select(0, topi[:, _i])    # [C,d,h_cell]
                 E2i = self.E2.index_select(0, topi[:, _i])    # [C,h_cell,d]
                 _h = F.silu(torch.bmm(xc, E1i))               # [C,P,h_cell]
-                comp = comp + topw[:, _i][:, None, None] * torch.bmm(_h, E2i)
+                comp = comp + mixw[:, _i][:, None, None] * torch.bmm(_h, E2i)
             self._lowmem_used = True
         else:
             E1s = self.E1[topi]                               # [C,k,d,h_cell]
@@ -195,11 +306,15 @@ class ComposableExpert(nn.Module):
             hh = torch.matmul(xc.unsqueeze(1), E1s)           # [C,k,P,h_cell]
             hh = F.silu(hh)
             oo = torch.matmul(hh, E2s)                        # [C,k,P,d]
-            comp = torch.einsum('ck,ckpd->cpd', topw, oo)     # [C,P,d]
+            comp = torch.einsum('ck,ckpd->cpd', mixw, oo)     # [C,P,d]
             self._lowmem_used = False
-        out = out + self.gate * comp
+        out = out + comp
 
         # ---------- 诊断（沿用旧版口径，保证指标可比）----------
+        if not self.sample_diagnostics:
+            self._diag = {}
+            self._last_mix = None
+            return self.head(out.reshape(N, d)), {}
         wd = wiring.detach()
         self._last_mix = wd
         with torch.no_grad():
@@ -215,6 +330,14 @@ class ComposableExpert(nn.Module):
         # 被选中忆点的多样性（体现“自发分工”）
         uniq = torch.unique(topi).numel()
 
+        # ---- 新增诊断 ①：路由纯度 P = mean_tokens(Σ_i w_i²) ----
+        #   purity_full 按全 n 路由分布计算（P∈[1/n,1]，与 eff_organs 互为倒数）
+        #   purity_topk 按 top-k 重归一后的权重计算（P∈[1/k,1]，直接反映选中分工）
+        purity_full = (wd * wd).sum(-1).mean().detach()
+        _tk = topw.detach()
+        _tk = _tk / _tk.sum(-1, keepdim=True).clamp_min(1e-9)
+        purity_topk = (_tk * _tk).sum(-1).mean().detach()
+
         self._diag = {**cm,
                       "wiring_ent": -(wd * (wd + 1e-9).log()).sum(-1).mean().detach(),
                       "wiring_variance": wvar,
@@ -222,6 +345,22 @@ class ComposableExpert(nn.Module):
                       "eff_organs": eff_n,
                       "mix_sharp": sharp,
                       "gate": self.gate.detach().mean(),
+                      "gate_std": (self.gate.detach().std(unbiased=False)
+                                   if self.per_expert_gate
+                                   else torch.zeros(())),
+                      "gate_min": (self.gate.detach().min()
+                                   if self.per_expert_gate
+                                   else self.gate.detach().reshape(())),
+                      "gate_max": (self.gate.detach().max()
+                                   if self.per_expert_gate
+                                   else self.gate.detach().reshape(())),
+                      "gate_mode": self.gate_mode,
+                      "routing_purity_full": purity_full,
+                      "routing_purity_topk": purity_topk,
+                      "tau": (float(self.current_tau())
+                              if not self.tau_learnable
+                              else float(self.current_tau().detach())),
+                      "tau_progress": float(self._tau_progress),
                       "uniq_experts": float(uniq),
                       "composed_width": float(self.k * self.h_cell),
                       "lowmem_used": getattr(self, "_lowmem_used", False),
@@ -261,4 +400,12 @@ class ComposableExpert(nn.Module):
             "flops_per_token": self.flops_per_token(),
             "expert_total_params": self.expert_params(),
             "gate": float(self.gate.detach().mean()),
+            "gate_mode": self.gate_mode,
+            "gate_params": int(self.gate.numel()),
+            "router_temp_anneal": self.router_temp_anneal,
+            "tau_schedule": self.tau_schedule,
+            "tau_init": self.tau_init, "tau_final": self.tau_final,
+            "tau_learnable": self.tau_learnable,
+            "tau": (float(self.current_tau())
+                    if not self.tau_learnable else float(self.current_tau().detach())),
         }

@@ -113,30 +113,30 @@ class ResidualComposeCell(SnowflakeB):
         n_e1 = self.E1.shape[0]
         enz = getattr(self, "enzymology", None)
         fac = getattr(self, "enzyme_factors", None)
-        obs = [] if enz is not None else None
+        active = enz is not None and enz.enabled
+        obs = xc.new_zeros(n_e1,dtype=torch.float32) if active and self.training else None
+        factors = xc.new_tensor(fac) if active and fac is not None else None
+        if factors is not None and factors.numel()!=n_e1:
+            raise ValueError("enzyme factors must match expert IDs")
         for i in range(self.k):
             idx = topi[:, i].clamp(max=n_e1 - 1)
             E1i = self.E1.index_select(0, idx)                  # [C,d,h_cell]
             E2i = self.E2.index_select(0, idx)                  # [C,h_cell,d]
             hh = F.silu(torch.bmm(xc, E1i))                     # [C,P,h_cell]
-            # ★ V1.003：酶降低活化能 = 只放大该专家内部反应 comp_i，
-            #   不改 Keq、不改 topw/wiring（红线 12：不筛选、全权重非零）。
-            #   c_i 是 Python float 标量乘，autograd 链路不断。
-            ci = 1.0
-            if enz is not None:
-                # 叶绿体输入 = 该 slot 真实前向统计量（只读 detach）
-                obs.append(float(hh.detach().float().pow(2).mean().item()))
-                ci = float(fac[i]) if (fac is not None and i < len(fac)) else 1.0
+            # Feedback and gain follow expert identity, never Top-K rank.
+            if obs is not None:
+                obs.scatter_add_(0,idx,hh.detach().float().square().mean((1,2)))
             term = torch.bmm(hh, E2i)
-            if ci != 1.0:
-                term = term * ci
-            comp = comp + topw[:, i][:, None, None] * term
-        if enz is not None:
-            self._substrate_obs = obs
+            if factors is not None:
+                term = term * factors[idx,None,None]
+            comp = comp + topw[:,i,None,None]*term
+        if obs is not None:
+            counts=torch.bincount(topi.flatten(),minlength=n_e1).clamp_min(1)
+            self._substrate_obs=(obs/counts).tolist()
         return comp
 
     # ------------------------------------------------------------ 前向
-    def forward(self, x, perm=None, force_mix=None):
+    def forward(self, x, perm=None, force_mix=None, route_signal=None):
         """与 SnowflakeB.forward 逐行一致；只多一行残差增量 + 两个诊断字段。"""
         N, d = x.shape
         c, cm = self.connect()
@@ -169,6 +169,7 @@ class ResidualComposeCell(SnowflakeB):
         if getattr(self, "_split_child_w", None) is not None:
             cw = self._split_child_w.to(wiring.dtype).unsqueeze(0).expand(C, -1)
             wiring = torch.cat([wiring, cw], -1)
+            wiring = wiring / wiring.sum(-1,keepdim=True)
 
         # ---- 规格 6/13：临时专家模组的正锥零和 Δw 接入前向 ----
         # 由 train_bio.py 在每个任务开始/结束时写入 cell.temp_delta_w；
@@ -181,11 +182,26 @@ class ResidualComposeCell(SnowflakeB):
             wiring = wiring / wiring.sum(-1, keepdim=True)
 
         # ---- B 型主干（逐行复制，不改任何一行）----
-        U1 = torch.matmul(wiring, self.W1_U.view(self.n, -1)).view(-1, self.d, self.rank)
+        # Step37 ablation: keep residual routing intact, remove input dependence
+        # only from the two low-rank parameter mixtures.
+        param_w = (torch.full_like(wiring, 1.0 / self.n)
+                   if getattr(self, "uniform_param_mix", False) else wiring)
+        if route_signal is not None:
+            if P != 1:
+                raise ValueError("causal routing requires single-token chunks")
+            if force_mix is None and perm is None and not getattr(self,"uniform_param_mix",False):
+                bias = route_signal @ key.T * (self.temp / math.sqrt(self.d))
+                if bias.size(-1)<self.n:
+                    bias=F.pad(bias,(0,self.n-bias.size(-1)))
+                adjusted=wiring * bias.clamp(-8,8).exp()
+                param_w=adjusted/adjusted.sum(-1,keepdim=True)
+        if getattr(self,"audit_route",False):
+            self.route_snapshot=(param_w.detach(),wiring.detach())
+        U1 = torch.matmul(param_w, self.W1_U.view(self.n, -1)).view(-1, self.d, self.rank)
         xA = torch.bmm(xc, U1)
         hh = (torch.matmul(xc, self.W1_base) + torch.matmul(xA, self.W1_V))
         hh = F.silu(hh)
-        U2 = torch.matmul(wiring, self.W2_U.view(self.n, -1)).view(-1, self.h, self.rank)
+        U2 = torch.matmul(param_w, self.W2_U.view(self.n, -1)).view(-1, self.h, self.rank)
         hA = torch.bmm(hh, U2)
         out = (torch.matmul(hh, self.W2_base) + torch.matmul(hA, self.W2_V))
 
@@ -193,13 +209,14 @@ class ResidualComposeCell(SnowflakeB):
         comp = self._compose_delta(xc, wiring, out)
         # ---- V1.004：记录 H 代理，供 EnzymeRateController 算「剩余未转化底物」
         # S = (g/H)^2；这三行全是 detach 统计，不进计算图、不改任何输出。
-        self._last_comp_norm2 = float(comp.detach().float().pow(2).sum())
-        self._last_comp_numel = int(comp.numel())
+        if self.training:
+            self._last_comp_norm2 = float(comp.detach().float().pow(2).sum())
+            self._last_comp_numel = int(comp.numel())
         out = out + self.gate_comp * comp
 
-        wd = wiring.detach()
-        self._last_mix = wd
-        with torch.no_grad():
+        wd = param_w.detach()
+        if self.training:
+            self._last_mix = wd
             self.mix_ema.mul_(0.99).add_(wd.mean(0).to(self.mix_ema.dtype) * 0.01)
             self.fitness_ema.mul_(0.99).add_(wd.mean(0).to(self.fitness_ema.dtype) * 0.01)
         sharp = wd.max(-1).values.mean().detach()
@@ -208,21 +225,23 @@ class ResidualComposeCell(SnowflakeB):
         var_max = (1.0 / self.n) * (1 - _mean) ** 2 + \
                   ((self.n - 1) / self.n) * _mean ** 2
         wvar = wd.var(0).mean().detach()
-        self._diag = {**cm,
+        diag = {**cm,
                       "wiring_ent": -(wd * (wd + 1e-9).log()).sum(-1).mean().detach(),
                       "wiring_variance": wvar,
                       "wiring_var_norm": wvar / float(var_max),
                       "eff_organs": eff_n,
                       "mix_sharp": sharp}
-        if float(sharp) > self.sharp_warn:
+        if self.training:
+            self._diag = diag
+        if self.training and float(sharp) > self.sharp_warn:
             self.sharp_warn_count += 1
-        extra = {"wiring": wd,
+        extra = {"wiring": wd, "residual_scores": wiring.detach(),
                  "composed_width": float(compose_width(self.k, self.h_cell)),
                  "gate_comp": float(self.gate_comp.detach().mean()),
                  "comp_norm": float(comp.detach().norm()),
                  "compose_mode": self.mode,
                  "temp_module_active": bool(dw_active)}
-        return self.head(out.reshape(N, d)), {**self._diag, **extra}
+        return self.head(out.reshape(N, d)), {**diag, **extra}
 
     # ------------------------------------------------------------ 分裂（规格 2/5）
     @torch.no_grad()

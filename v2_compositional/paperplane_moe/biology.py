@@ -93,6 +93,14 @@ class Bloodstream(nn.Module):
         self.task_points: List[MemoryPoint] = []
         self._counter = 0
 
+    @staticmethod
+    def history(x, width=8):
+        # Per-example, strictly past local bank; no shared mutable state.
+        bank = F.pad(x, (0, 0, width, 0))[:, :-1].unfold(1, width, 1).transpose(-1,-2)
+        valid = torch.arange(x.size(1), device=x.device)[:,None] >= torch.arange(
+            width, 0, -1, device=x.device)
+        return bank, valid
+
     def add(self, kind: str, vec: torch.Tensor, step: int, task_id: str = "") -> MemoryPoint:
         self._counter += 1
         p = MemoryPoint(
@@ -153,6 +161,10 @@ class Receptor(nn.Module):
         self.d, self.cfg = d, cfg
         self.register_buffer("gate_buf", torch.zeros(1))
 
+    @staticmethod
+    def query(x, frame):
+        return F.normalize(x + frame, dim=-1)
+
     def forward(self, x: torch.Tensor) -> Tuple[torch.Tensor, dict]:
         gain = float(self.gate_buf.item()) + (self.cfg.gate if self.cfg.enable else 0.0)
         with torch.no_grad():
@@ -183,6 +195,11 @@ class Nucleoskeleton(nn.Module):
         self.register_buffer("frame", torch.zeros(n_tasks, cfg.skeleton_rank, d))
         self.register_buffer("gate_buf", torch.zeros(1))
 
+    @staticmethod
+    def prefix_frame(x):
+        past = F.pad(x[:, :-1].cumsum(1), (0,0,1,0))
+        return past / torch.arange(x.size(1),device=x.device).clamp_min(1)[None,:,None]
+
     def params_count(self) -> int:
         return 0                                    # 全 buffer，参数量 0（<主干 1%）
 
@@ -206,6 +223,16 @@ class SparseRecall(nn.Module):
         super().__init__()
         self.d, self.cfg = d, cfg
         self.register_buffer("gate_buf", torch.zeros(1))
+
+    @staticmethod
+    def local(query, bank, valid, weighted=False):
+        sim = (query.unsqueeze(-2) * F.normalize(bank, dim=-1)).sum(-1)
+        score, ix = sim.masked_fill(~valid,-2.).topk(2,dim=-1)
+        chosen = bank.gather(-2,ix[...,None].expand(*ix.shape,bank.size(-1)))
+        if weighted:
+            weight=score.masked_fill(score<=-2,-1e4).softmax(-1).masked_fill(score<=-2,0)
+            return (chosen*weight[...,None]).sum(-2)
+        return chosen.sum(-2) / (score > -2).sum(-1,keepdim=True).clamp_min(1)
 
     def recall(self, x: torch.Tensor, blood: Bloodstream) -> Tuple[torch.Tensor, dict]:
         gain = float(self.gate_buf.item()) + (self.cfg.gate if self.cfg.enable else 0.0)
@@ -304,6 +331,13 @@ class ATPBudget:
 
 # ---------------------------------------------------------------- 补遗 E · 活化酶
 class Enzyme(nn.Module):
+    @staticmethod
+    def route_signal(x, recalled, adaptive):
+        gain = .25
+        if adaptive:
+            gain = gain * (1 + F.cosine_similarity(x,recalled,dim=-1)[...,None])
+        return gain * recalled
+
     """optimizer / 归一化层类比：降低「反应活化能」。gain=0 ⇒ 严格恒等。"""
 
     def __init__(self, d: int, cfg: BioConfig):
@@ -321,6 +355,52 @@ class Enzyme(nn.Module):
 
 
 # ---------------------------------------------------------------- 补遗 B · 局部梯度防护
+def demand_mask(x, frame):
+    """One read per four positions after 8 prior tokens. Never rank future tokens."""
+    B,T,_=x.shape
+    if T<=8:
+        return torch.zeros((B,T),device=x.device,dtype=torch.bool)
+    with torch.no_grad():
+        err=1-F.cosine_similarity(x.float(),frame.float(),dim=-1)
+        # Exclude the empty first prefix. Threshold uses only prior errors.
+        prior=err[:,1:-1]
+        count=torch.arange(1,T-1,device=x.device)
+        avg=prior.cumsum(1)/count
+        std=(prior.square().cumsum(1)/count-avg.square()).clamp_min(0).sqrt()
+        fire=err[:,8:]>(avg+.5*std)[:,6:]
+        fire[:,3::4]=True  # spend unused allowance at the block end
+        blocks=F.pad(fire,(0,(-fire.size(1))%4)).reshape(B,-1,4)
+        mask=blocks & (blocks.cumsum(-1)==1)
+        return F.pad(mask.flatten(1)[:,:T-8],(8,0))
+
+
+def selective_signal(x, mask=None):
+    frame=Nucleoskeleton.prefix_frame(x)
+    if mask is None:mask=demand_mask(x,frame)
+    b,t=mask.nonzero(as_tuple=True)
+    signal=torch.zeros_like(x)
+    if t.numel():
+        # Gather historical vectors only for active queries.
+        bank=x[b[:,None],t[:,None]-torch.arange(8,0,-1,device=x.device)]
+        now=x[b,t]
+        query=Receptor.query(now,frame[b,t])
+        valid=torch.ones(bank.shape[:-1],dtype=torch.bool,device=x.device)
+        signal[b,t]=Enzyme.route_signal(now,SparseRecall.local(query,bank,valid,True),True)
+    return signal,mask
+
+
+def causal_signal(x, mode):
+    """Sequence-local biological routing, independent of legacy global telemetry."""
+    if mode=="demand":
+        return selective_signal(x)[0]
+    bank, valid = Bloodstream.history(x)
+    frame = Nucleoskeleton.prefix_frame(x)
+    query = Receptor.query(x, frame)
+    recalled = SparseRecall.local(query, bank, valid, weighted=mode=='weighted')
+    signal = Enzyme.route_signal(x, recalled, mode != "constant")
+    return signal.roll(1,-1) if mode == "rotated" else signal
+
+
 class GradientGuard:
     """「人体梯度多到爆炸却不炸」→ 逐参数局部归一化，而非全局 clip。
 

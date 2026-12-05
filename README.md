@@ -16,6 +16,8 @@
 
 ## 快速开始
 
+字符语言模型的拼专家训练入口是 [train_v8.py](v2_compositional/train_v8.py)，相同骨架与参数预算的实测结果见[速度实验](docs/EXPERT_SPEED_EXPERIMENTS.md)。复现旧版 Marvis 语言模型时，请在仓库根目录运行 `python train_lm.py --smoke`。
+
 安装依赖：
 
 ```bash

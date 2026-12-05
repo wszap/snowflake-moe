@@ -141,10 +141,9 @@ v7 失败是因为 θ 和门互相把梯度归零（死锁）。这里：
 
 `E1[topi]` 的形状是 `[C, k, d, h_cell]`，C = chunk 数。
 
-- `chunk=1` → C = B×T，`E1[topi]` 会炸显存
-- `chunk=32` → C = B×T/32，可控（默认）
-
-所以 `train_v8.py` 默认 `--chunk 32`：同一段文本共用一组专家。**这本来就是原设计的语义**（`SnowflakeB` 默认 `chunk_size=32`，只是 LMV4 传了 1）。
+- 因果语言模型训练默认 `--chunk 1`，每个位置独立选专家。`gather` 路径根据权重张量的大小估算切换逐 slot 计算，此预算仅作估算。
+- `--chunk 32` 将同块后文纳入路由，只能作为非因果速度消融。
+- `--dispatch grouped` 将选中同一专家的输入集中计算。排序和分组有固定开销，参见[按输入规模的实测结果](../v2_compositional/speed_kernels_cpu.json)。
 
 ---
 

@@ -132,6 +132,10 @@ class Scaffold(nn.Module):
         # ========== ② 筛选：当前位置的需求 vs 各历史位置 ==========
         gq = self.gate_q(h2)                          # [B, T, d]
         gk = self.gate_k(h2)                          # [B, T, d]
+        if self.select_mode == "soft" and getattr(self, "soft_sdpa", False):
+            selected = F.scaled_dot_product_attention(
+                gq.unsqueeze(1), gk.unsqueeze(1), h2.unsqueeze(1), is_causal=True)
+            return self.drop(self.gate_out(selected.squeeze(1)))
         s = torch.matmul(gq, gk.transpose(1, 2)) / math.sqrt(d)   # [B, T, T]
 
         # ★ 因果：不许选未来（位置 i 只能选 j <= i）

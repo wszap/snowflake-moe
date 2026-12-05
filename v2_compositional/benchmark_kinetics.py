@@ -116,7 +116,37 @@ def rollout(y, theta, steps, projected):
     return np.array(path)
 
 
-def benchmark(seed, affine=False):
+def batch_midpoint(y, theta, steps, projected=False):
+    """Advance independent three-correction networks on their shared time grid."""
+    if y.ndim != 2 or y.shape[1] != N+1 or theta.shape != (len(y), 3):
+        raise ValueError("expected [cases, N+1] amounts and [cases, 3] log corrections")
+    if steps < 1:
+        raise ValueError("steps must be positive")
+    total = y.sum(1, keepdims=True)
+    vmax, km, transport = np.exp(theta).T[:, :, None]
+    capacity, half = V * vmax, K * km
+
+    def velocity(state):
+        inner = state[:, :-1]
+        flux = capacity * inner / (half + inner)
+        exchange = .3 * transport * (state[:, -1:] - state[:, :1])
+        return np.concatenate((flux, exchange), axis=1) @ S.T
+
+    path = [y]
+    for interval in np.diff(T):
+        dt = interval / steps
+        for _ in range(steps):
+            y = y + dt * velocity(y + .5 * dt * velocity(y))
+            if projected:
+                ranked = np.sort(y, axis=1)[:, ::-1]
+                shifts = (np.cumsum(ranked, axis=1) - total) / np.arange(1, N+2)
+                last = (ranked > shifts).sum(axis=1, keepdims=True) - 1
+                y = np.maximum(y - np.take_along_axis(shifts, last, axis=1), 0.)
+        path.append(y)
+    return np.stack(path, axis=1)
+
+
+def benchmark(seed, affine=False, batched=False):
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
     train = torch.rand(256, 2)*2-1
@@ -155,17 +185,26 @@ def benchmark(seed, affine=False):
                 for rep in range(6):  # warm-up + five end-to-end repetitions
                     start = time.perf_counter()
                     paths = []
-                    for x,y in zip(test,initials):
-                        if method in ('oracle_midpoint','reference'):
-                            p = teacher(x.double()).numpy()
+                    if batched and steps:
+                        if method == "oracle_midpoint":
+                            params = teacher(test.double()).numpy()
                         else:
-                            p = models[method.removesuffix('_projected')](x).double().numpy()
-                        paths.append(reference(y,p,1e-10) if not steps else
-                                     rollout(y,p,steps,method.endswith('_projected')))
+                            params = models[method.removesuffix('_projected')](test).double().numpy()
+                        paths = batch_midpoint(initials, params, steps, method.endswith('_projected'))
+                    else:
+                        for x,y in zip(test,initials):
+                            if method in ('oracle_midpoint','reference'):
+                                p = teacher(x.double()).numpy()
+                            else:
+                                p = models[method.removesuffix('_projected')](x).double().numpy()
+                            paths.append(reference(y,p,1e-10) if not steps else
+                                         rollout(y,p,steps,method.endswith('_projected')))
                     if rep:
                         durations.append(1000*(time.perf_counter()-start)/len(test))
             paths = np.stack(paths)
             rows.append(dict(method=method, substeps_per_second=steps or None,
+                mean_absolute_error=float(np.abs(paths-gold).mean()),
+                max_absolute_error=float(np.abs(paths-gold).max()),
                 rmse=float(np.sqrt(np.mean((paths-gold)**2))),
                 median_ms_per_case=statistics.median(durations),
                 max_mass_drift=float(abs(paths.sum(-1)-initials.sum(-1)[:,None]).max()),
@@ -189,11 +228,12 @@ if __name__ == '__main__':
     parser.add_argument('--out', type=Path)
     parser.add_argument('--affine', action='store_true')
     parser.add_argument('--seeds', nargs='+', type=int, default=[0,1,2])
+    parser.add_argument('--batched', action='store_true', help='batch independent midpoint trajectories')
     args = parser.parse_args()
     torch.set_num_threads(1)
     report = dict(platform=platform.system(), torch=torch.__version__, scipy=scipy.__version__,
                   train_cases=256, test_cases_per_seed=12,
-                  seeds=[benchmark(s, args.affine) for s in args.seeds])
+                  batched=args.batched, seeds=[benchmark(s, args.affine, args.batched) for s in args.seeds])
     content = json.dumps(report, indent=2, allow_nan=False)
     if args.out:
         args.out.write_text(content+'\n', encoding='utf-8')

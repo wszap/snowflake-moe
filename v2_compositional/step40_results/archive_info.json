@@ -1,0 +1,7 @@
+{
+  "base_archive": "paperplane_steps35-39.zip",
+  "base_sha256": "5716b9760643b6400a4c02280a98b946b42cc1a46904ce61722285f8b36645c2",
+  "max_abs_logit_error": 1.5735626220703125e-05,
+  "pack_median_ms": 1.3324,
+  "protocol": "CPU batch 28; random interleaving, 5 warmups + 30 repeats; median of seed medians. Timing rows = round, mode, ns. Model loading and one-time key/weight packing excluded. fresh includes building all 42 predictions; reuse is lookup only. Predictions = mid,end. Extract both archives together; run python step40.py rerun40 in v2_compositional."
+}

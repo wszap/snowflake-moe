@@ -294,9 +294,14 @@ class SnowflakeLMV4(nn.Module):
 
             # ② 细胞器：忆点接收上下文，自发分工
             outs = []
+            route = getattr(self,"causal_bio_route","off")
+            extra = {}
+            if route != "off":
+                from paperplane_moe.biology import causal_signal
+                extra["route_signal"] = causal_signal(x,route).reshape(B*T,self.d)
             for cell in layer:
                 y, info = cell(x.reshape(B * T, self.d),
-                               perm=perm, force_mix=force_mix)
+                               perm=perm, force_mix=force_mix, **extra)
                 outs.append(y.reshape(B, T, self.d))
                 diag_last = info
                 if "wiring" in info:

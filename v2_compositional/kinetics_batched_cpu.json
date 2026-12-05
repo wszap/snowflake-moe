@@ -1,0 +1,673 @@
+{
+  "platform": "Windows",
+  "torch": "2.15.0+cpu",
+  "scipy": "1.18.1",
+  "train_cases": 256,
+  "test_cases_per_seed": 12,
+  "batched": true,
+  "seeds": [
+    {
+      "seed": 10,
+      "parameters": {
+        "dense": 51,
+        "top2": 51,
+        "compose": 51,
+        "affine": 51
+      },
+      "log_parameter_rmse": {
+        "dense": {
+          "Vmax": 0.005357043658795002,
+          "Km": 0.00757095201990809,
+          "transport": 0.011545519754900277
+        },
+        "top2": {
+          "Vmax": 0.06225359070306757,
+          "Km": 0.05005109025068054,
+          "transport": 0.03830451301378038
+        },
+        "compose": {
+          "Vmax": 0.012638821883109415,
+          "Km": 0.013057855752792407,
+          "transport": 0.007826011549329262
+        },
+        "affine": {
+          "Vmax": 0.0020132937440519097,
+          "Km": 0.0015806232751700542,
+          "transport": 0.0051958639544598135
+        }
+      },
+      "training_seconds": {
+        "dense": 0.18656800012104213,
+        "top2": 0.29398209997452796,
+        "compose": 0.20850530010648072,
+        "affine": 0.22932490007951856
+      },
+      "results": [
+        {
+          "method": "reference",
+          "substeps_per_second": null,
+          "rmse": 2.8442346725560025e-11,
+          "median_ms_per_case": 2.020025004943212,
+          "max_mass_drift": 5.329070518200751e-15,
+          "min_amount": 0.11825240493303679
+        },
+        {
+          "method": "dense",
+          "substeps_per_second": 1,
+          "rmse": 0.004895810654335823,
+          "median_ms_per_case": 0.019641670708854992,
+          "max_mass_drift": 5.329070518200751e-15,
+          "min_amount": 0.11825240493303679
+        },
+        {
+          "method": "dense",
+          "substeps_per_second": 2,
+          "rmse": 0.0015187192651964338,
+          "median_ms_per_case": 0.0336250135054191,
+          "max_mass_drift": 7.105427357601002e-15,
+          "min_amount": 0.11825240493303679
+        },
+        {
+          "method": "dense",
+          "substeps_per_second": 4,
+          "rmse": 0.0012379175333766938,
+          "median_ms_per_case": 0.05418333845833937,
+          "max_mass_drift": 5.329070518200751e-15,
+          "min_amount": 0.11825240493303679
+        },
+        {
+          "method": "top2",
+          "substeps_per_second": 1,
+          "rmse": 0.014894948824283437,
+          "median_ms_per_case": 0.021675000122437876,
+          "max_mass_drift": 5.329070518200751e-15,
+          "min_amount": 0.11825240493303679
+        },
+        {
+          "method": "top2",
+          "substeps_per_second": 2,
+          "rmse": 0.014268902817550702,
+          "median_ms_per_case": 0.034675002098083496,
+          "max_mass_drift": 7.105427357601002e-15,
+          "min_amount": 0.11825240493303679
+        },
+        {
+          "method": "top2",
+          "substeps_per_second": 4,
+          "rmse": 0.014249824788997955,
+          "median_ms_per_case": 0.06266665877774358,
+          "max_mass_drift": 7.105427357601002e-15,
+          "min_amount": 0.11825240493303679
+        },
+        {
+          "method": "compose",
+          "substeps_per_second": 1,
+          "rmse": 0.005069509167040272,
+          "median_ms_per_case": 0.018658329887936514,
+          "max_mass_drift": 7.105427357601002e-15,
+          "min_amount": 0.11825240493303679
+        },
+        {
+          "method": "compose",
+          "substeps_per_second": 2,
+          "rmse": 0.002057043073436833,
+          "median_ms_per_case": 0.03047500892231862,
+          "max_mass_drift": 7.105427357601002e-15,
+          "min_amount": 0.11825240493303679
+        },
+        {
+          "method": "compose",
+          "substeps_per_second": 4,
+          "rmse": 0.001887702920749015,
+          "median_ms_per_case": 0.05620834417641163,
+          "max_mass_drift": 7.105427357601002e-15,
+          "min_amount": 0.11825240493303679
+        },
+        {
+          "method": "affine",
+          "substeps_per_second": 1,
+          "rmse": 0.004771542009846838,
+          "median_ms_per_case": 0.02108331924925248,
+          "max_mass_drift": 5.329070518200751e-15,
+          "min_amount": 0.11825240493303679
+        },
+        {
+          "method": "affine",
+          "substeps_per_second": 2,
+          "rmse": 0.0009919009155028317,
+          "median_ms_per_case": 0.032891674588123955,
+          "max_mass_drift": 5.329070518200751e-15,
+          "min_amount": 0.11825240493303679
+        },
+        {
+          "method": "affine",
+          "substeps_per_second": 4,
+          "rmse": 0.0004994918307317855,
+          "median_ms_per_case": 0.06314999579141538,
+          "max_mass_drift": 7.105427357601002e-15,
+          "min_amount": 0.11825240493303679
+        },
+        {
+          "method": "compose_projected",
+          "substeps_per_second": 1,
+          "rmse": 0.005069509167040269,
+          "median_ms_per_case": 0.03439166660731038,
+          "max_mass_drift": 3.552713678800501e-15,
+          "min_amount": 0.11825240493303679
+        },
+        {
+          "method": "compose_projected",
+          "substeps_per_second": 2,
+          "rmse": 0.002057043073436814,
+          "median_ms_per_case": 0.061624993880589805,
+          "max_mass_drift": 3.552713678800501e-15,
+          "min_amount": 0.11825240493303679
+        },
+        {
+          "method": "compose_projected",
+          "substeps_per_second": 4,
+          "rmse": 0.0018877029207490141,
+          "median_ms_per_case": 0.11516667048757274,
+          "max_mass_drift": 5.329070518200751e-15,
+          "min_amount": 0.11825240493303679
+        },
+        {
+          "method": "oracle_midpoint",
+          "substeps_per_second": 1,
+          "rmse": 0.004769132882385835,
+          "median_ms_per_case": 0.02054165815934539,
+          "max_mass_drift": 7.105427357601002e-15,
+          "min_amount": 0.11825240493303679
+        },
+        {
+          "method": "oracle_midpoint",
+          "substeps_per_second": 2,
+          "rmse": 0.0008645973731003798,
+          "median_ms_per_case": 0.032816664315760136,
+          "max_mass_drift": 7.105427357601002e-15,
+          "min_amount": 0.11825240493303679
+        },
+        {
+          "method": "oracle_midpoint",
+          "substeps_per_second": 4,
+          "rmse": 0.00018649527748273867,
+          "median_ms_per_case": 0.05559999650965134,
+          "max_mass_drift": 5.329070518200751e-15,
+          "min_amount": 0.11825240493303679
+        }
+      ],
+      "exploratory_matched_budgets": {
+        "reference": {
+          "fastest_ms_at_rmse_le_005": 2.020025004943212,
+          "lowest_rmse_at_ms_le_05": null
+        },
+        "dense": {
+          "fastest_ms_at_rmse_le_005": 0.019641670708854992,
+          "lowest_rmse_at_ms_le_05": 0.0012379175333766938
+        },
+        "top2": {
+          "fastest_ms_at_rmse_le_005": null,
+          "lowest_rmse_at_ms_le_05": 0.014249824788997955
+        },
+        "compose": {
+          "fastest_ms_at_rmse_le_005": 0.03047500892231862,
+          "lowest_rmse_at_ms_le_05": 0.001887702920749015
+        },
+        "affine": {
+          "fastest_ms_at_rmse_le_005": 0.02108331924925248,
+          "lowest_rmse_at_ms_le_05": 0.0004994918307317855
+        },
+        "compose_projected": {
+          "fastest_ms_at_rmse_le_005": 0.061624993880589805,
+          "lowest_rmse_at_ms_le_05": 0.0018877029207490141
+        },
+        "oracle_midpoint": {
+          "fastest_ms_at_rmse_le_005": 0.02054165815934539,
+          "lowest_rmse_at_ms_le_05": 0.00018649527748273867
+        }
+      }
+    },
+    {
+      "seed": 11,
+      "parameters": {
+        "dense": 51,
+        "top2": 51,
+        "compose": 51,
+        "affine": 51
+      },
+      "log_parameter_rmse": {
+        "dense": {
+          "Vmax": 0.007899651910624729,
+          "Km": 0.013023336253146427,
+          "transport": 0.013988193076128549
+        },
+        "top2": {
+          "Vmax": 0.0936704711061874,
+          "Km": 0.07715776109223124,
+          "transport": 0.07410293893592908
+        },
+        "compose": {
+          "Vmax": 0.011254709293325343,
+          "Km": 0.01086360479873768,
+          "transport": 0.016320573967045535
+        },
+        "affine": {
+          "Vmax": 0.00503194359141835,
+          "Km": 0.00268893148588917,
+          "transport": 0.002438350950679547
+        }
+      },
+      "training_seconds": {
+        "dense": 0.17995239980518818,
+        "top2": 0.2568865001667291,
+        "compose": 0.20474849990569055,
+        "affine": 0.2287979000248015
+      },
+      "results": [
+        {
+          "method": "reference",
+          "substeps_per_second": null,
+          "rmse": 5.977201871753e-11,
+          "median_ms_per_case": 2.0124833293569586,
+          "max_mass_drift": 3.552713678800501e-15,
+          "min_amount": 0.12362810113649698
+        },
+        {
+          "method": "dense",
+          "substeps_per_second": 1,
+          "rmse": 0.00512200980490785,
+          "median_ms_per_case": 0.018208326461414497,
+          "max_mass_drift": 3.552713678800501e-15,
+          "min_amount": 0.12362810113649698
+        },
+        {
+          "method": "dense",
+          "substeps_per_second": 2,
+          "rmse": 0.0021591251473599736,
+          "median_ms_per_case": 0.04353333497419953,
+          "max_mass_drift": 3.552713678800501e-15,
+          "min_amount": 0.12362810113649698
+        },
+        {
+          "method": "dense",
+          "substeps_per_second": 4,
+          "rmse": 0.0020015773976239924,
+          "median_ms_per_case": 0.0545083312317729,
+          "max_mass_drift": 3.552713678800501e-15,
+          "min_amount": 0.12362810113649698
+        },
+        {
+          "method": "top2",
+          "substeps_per_second": 1,
+          "rmse": 0.028474910020640162,
+          "median_ms_per_case": 0.0204250100068748,
+          "max_mass_drift": 3.552713678800501e-15,
+          "min_amount": 0.12362810113649698
+        },
+        {
+          "method": "top2",
+          "substeps_per_second": 2,
+          "rmse": 0.02821048699234399,
+          "median_ms_per_case": 0.032683349369714655,
+          "max_mass_drift": 3.552713678800501e-15,
+          "min_amount": 0.12362810113649698
+        },
+        {
+          "method": "top2",
+          "substeps_per_second": 4,
+          "rmse": 0.02821884577774571,
+          "median_ms_per_case": 0.06024999311193824,
+          "max_mass_drift": 5.329070518200751e-15,
+          "min_amount": 0.12362810113649698
+        },
+        {
+          "method": "compose",
+          "substeps_per_second": 1,
+          "rmse": 0.00562801816370975,
+          "median_ms_per_case": 0.01861665320272247,
+          "max_mass_drift": 3.552713678800501e-15,
+          "min_amount": 0.12362810113649698
+        },
+        {
+          "method": "compose",
+          "substeps_per_second": 2,
+          "rmse": 0.003340435286488132,
+          "median_ms_per_case": 0.05290833845113715,
+          "max_mass_drift": 1.7763568394002505e-15,
+          "min_amount": 0.12362810113649698
+        },
+        {
+          "method": "compose",
+          "substeps_per_second": 4,
+          "rmse": 0.0032630634587477335,
+          "median_ms_per_case": 0.09660832195853193,
+          "max_mass_drift": 3.552713678800501e-15,
+          "min_amount": 0.12362810113649698
+        },
+        {
+          "method": "affine",
+          "substeps_per_second": 1,
+          "rmse": 0.005038785350369105,
+          "median_ms_per_case": 0.024516659323126078,
+          "max_mass_drift": 3.552713678800501e-15,
+          "min_amount": 0.12362810113649698
+        },
+        {
+          "method": "affine",
+          "substeps_per_second": 2,
+          "rmse": 0.0015292309198171184,
+          "median_ms_per_case": 0.03517500590533018,
+          "max_mass_drift": 3.552713678800501e-15,
+          "min_amount": 0.12362810113649698
+        },
+        {
+          "method": "affine",
+          "substeps_per_second": 4,
+          "rmse": 0.001242881163612203,
+          "median_ms_per_case": 0.06730000798900922,
+          "max_mass_drift": 3.552713678800501e-15,
+          "min_amount": 0.12362810113649698
+        },
+        {
+          "method": "compose_projected",
+          "substeps_per_second": 1,
+          "rmse": 0.0056280181637097535,
+          "median_ms_per_case": 0.03360000361377994,
+          "max_mass_drift": 5.329070518200751e-15,
+          "min_amount": 0.12362810113649698
+        },
+        {
+          "method": "compose_projected",
+          "substeps_per_second": 2,
+          "rmse": 0.003340435286488132,
+          "median_ms_per_case": 0.06815833815683921,
+          "max_mass_drift": 3.552713678800501e-15,
+          "min_amount": 0.12362810113649698
+        },
+        {
+          "method": "compose_projected",
+          "substeps_per_second": 4,
+          "rmse": 0.003263063458747734,
+          "median_ms_per_case": 0.12954999692738056,
+          "max_mass_drift": 3.552713678800501e-15,
+          "min_amount": 0.12362810113649698
+        },
+        {
+          "method": "oracle_midpoint",
+          "substeps_per_second": 1,
+          "rmse": 0.0048228966781136565,
+          "median_ms_per_case": 0.01916667679324746,
+          "max_mass_drift": 3.552713678800501e-15,
+          "min_amount": 0.12362810113649698
+        },
+        {
+          "method": "oracle_midpoint",
+          "substeps_per_second": 2,
+          "rmse": 0.0008489840033853106,
+          "median_ms_per_case": 0.03444999068354567,
+          "max_mass_drift": 3.552713678800501e-15,
+          "min_amount": 0.12362810113649698
+        },
+        {
+          "method": "oracle_midpoint",
+          "substeps_per_second": 4,
+          "rmse": 0.00018139954623609778,
+          "median_ms_per_case": 0.05753332516178489,
+          "max_mass_drift": 3.552713678800501e-15,
+          "min_amount": 0.12362810113649698
+        }
+      ],
+      "exploratory_matched_budgets": {
+        "reference": {
+          "fastest_ms_at_rmse_le_005": 2.0124833293569586,
+          "lowest_rmse_at_ms_le_05": null
+        },
+        "dense": {
+          "fastest_ms_at_rmse_le_005": 0.04353333497419953,
+          "lowest_rmse_at_ms_le_05": 0.0020015773976239924
+        },
+        "top2": {
+          "fastest_ms_at_rmse_le_005": null,
+          "lowest_rmse_at_ms_le_05": 0.02821048699234399
+        },
+        "compose": {
+          "fastest_ms_at_rmse_le_005": 0.05290833845113715,
+          "lowest_rmse_at_ms_le_05": 0.0032630634587477335
+        },
+        "affine": {
+          "fastest_ms_at_rmse_le_005": 0.03517500590533018,
+          "lowest_rmse_at_ms_le_05": 0.001242881163612203
+        },
+        "compose_projected": {
+          "fastest_ms_at_rmse_le_005": 0.06815833815683921,
+          "lowest_rmse_at_ms_le_05": 0.003263063458747734
+        },
+        "oracle_midpoint": {
+          "fastest_ms_at_rmse_le_005": 0.01916667679324746,
+          "lowest_rmse_at_ms_le_05": 0.00018139954623609778
+        }
+      }
+    },
+    {
+      "seed": 12,
+      "parameters": {
+        "dense": 51,
+        "top2": 51,
+        "compose": 51,
+        "affine": 51
+      },
+      "log_parameter_rmse": {
+        "dense": {
+          "Vmax": 0.01635678258935716,
+          "Km": 0.009907654613050052,
+          "transport": 0.019857436260402064
+        },
+        "top2": {
+          "Vmax": 0.0611720497627577,
+          "Km": 0.08312260205533535,
+          "transport": 0.042943388885301755
+        },
+        "compose": {
+          "Vmax": 0.008962808345142263,
+          "Km": 0.017236756126334626,
+          "transport": 0.015909872692131375
+        },
+        "affine": {
+          "Vmax": 0.006274068080849515,
+          "Km": 0.0035471248252369816,
+          "transport": 0.005060695500657777
+        }
+      },
+      "training_seconds": {
+        "dense": 0.19272950012236834,
+        "top2": 0.2643957999534905,
+        "compose": 0.19826299999840558,
+        "affine": 0.23231929983012378
+      },
+      "results": [
+        {
+          "method": "reference",
+          "substeps_per_second": null,
+          "rmse": 3.8479097349537616e-11,
+          "median_ms_per_case": 2.0267583313398063,
+          "max_mass_drift": 3.552713678800501e-15,
+          "min_amount": 0.10381568898649314
+        },
+        {
+          "method": "dense",
+          "substeps_per_second": 1,
+          "rmse": 0.005310859488909999,
+          "median_ms_per_case": 0.01829998412479957,
+          "max_mass_drift": 3.552713678800501e-15,
+          "min_amount": 0.10381568898649314
+        },
+        {
+          "method": "dense",
+          "substeps_per_second": 2,
+          "rmse": 0.004772465841889918,
+          "median_ms_per_case": 0.03418334138890108,
+          "max_mass_drift": 3.552713678800501e-15,
+          "min_amount": 0.10381568898649314
+        },
+        {
+          "method": "dense",
+          "substeps_per_second": 4,
+          "rmse": 0.004789632057596658,
+          "median_ms_per_case": 0.05818333011120558,
+          "max_mass_drift": 3.552713678800501e-15,
+          "min_amount": 0.10381568898649314
+        },
+        {
+          "method": "top2",
+          "substeps_per_second": 1,
+          "rmse": 0.01280823132520172,
+          "median_ms_per_case": 0.02163334283977747,
+          "max_mass_drift": 3.552713678800501e-15,
+          "min_amount": 0.10381568898649314
+        },
+        {
+          "method": "top2",
+          "substeps_per_second": 2,
+          "rmse": 0.012542958903196892,
+          "median_ms_per_case": 0.037091667763888836,
+          "max_mass_drift": 3.552713678800501e-15,
+          "min_amount": 0.10381568898649314
+        },
+        {
+          "method": "top2",
+          "substeps_per_second": 4,
+          "rmse": 0.012530626422387461,
+          "median_ms_per_case": 0.06145000224933028,
+          "max_mass_drift": 3.552713678800501e-15,
+          "min_amount": 0.10381568898649314
+        },
+        {
+          "method": "compose",
+          "substeps_per_second": 1,
+          "rmse": 0.003538542849053825,
+          "median_ms_per_case": 0.03235833719372749,
+          "max_mass_drift": 3.552713678800501e-15,
+          "min_amount": 0.10381568898649314
+        },
+        {
+          "method": "compose",
+          "substeps_per_second": 2,
+          "rmse": 0.0022420727268450766,
+          "median_ms_per_case": 0.03591666851813594,
+          "max_mass_drift": 3.552713678800501e-15,
+          "min_amount": 0.10381568898649314
+        },
+        {
+          "method": "compose",
+          "substeps_per_second": 4,
+          "rmse": 0.0021828734670926377,
+          "median_ms_per_case": 0.06463334041958053,
+          "max_mass_drift": 3.552713678800501e-15,
+          "min_amount": 0.10381568898649314
+        },
+        {
+          "method": "affine",
+          "substeps_per_second": 1,
+          "rmse": 0.003231521257035836,
+          "median_ms_per_case": 0.021575018763542175,
+          "max_mass_drift": 3.552713678800501e-15,
+          "min_amount": 0.10381568898649314
+        },
+        {
+          "method": "affine",
+          "substeps_per_second": 2,
+          "rmse": 0.0014729134681350318,
+          "median_ms_per_case": 0.03466665900001923,
+          "max_mass_drift": 3.552713678800501e-15,
+          "min_amount": 0.10381568898649314
+        },
+        {
+          "method": "affine",
+          "substeps_per_second": 4,
+          "rmse": 0.0013265651687535778,
+          "median_ms_per_case": 0.05800001478443543,
+          "max_mass_drift": 3.552713678800501e-15,
+          "min_amount": 0.10381568898649314
+        },
+        {
+          "method": "compose_projected",
+          "substeps_per_second": 1,
+          "rmse": 0.003538542849053837,
+          "median_ms_per_case": 0.042783329263329506,
+          "max_mass_drift": 3.552713678800501e-15,
+          "min_amount": 0.10381568898649314
+        },
+        {
+          "method": "compose_projected",
+          "substeps_per_second": 2,
+          "rmse": 0.002242072726845061,
+          "median_ms_per_case": 0.10037499790390332,
+          "max_mass_drift": 5.329070518200751e-15,
+          "min_amount": 0.10381568898649314
+        },
+        {
+          "method": "compose_projected",
+          "substeps_per_second": 4,
+          "rmse": 0.0021828734670926455,
+          "median_ms_per_case": 0.13979167367021242,
+          "max_mass_drift": 7.105427357601002e-15,
+          "min_amount": 0.10381568898649314
+        },
+        {
+          "method": "oracle_midpoint",
+          "substeps_per_second": 1,
+          "rmse": 0.002850995483475446,
+          "median_ms_per_case": 0.020183331798762083,
+          "max_mass_drift": 3.552713678800501e-15,
+          "min_amount": 0.10381568898649314
+        },
+        {
+          "method": "oracle_midpoint",
+          "substeps_per_second": 2,
+          "rmse": 0.0005672872989080149,
+          "median_ms_per_case": 0.03945833304896951,
+          "max_mass_drift": 3.552713678800501e-15,
+          "min_amount": 0.10381568898649314
+        },
+        {
+          "method": "oracle_midpoint",
+          "substeps_per_second": 4,
+          "rmse": 0.00012775460619762372,
+          "median_ms_per_case": 0.06130000110715628,
+          "max_mass_drift": 3.552713678800501e-15,
+          "min_amount": 0.10381568898649314
+        }
+      ],
+      "exploratory_matched_budgets": {
+        "reference": {
+          "fastest_ms_at_rmse_le_005": 2.0267583313398063,
+          "lowest_rmse_at_ms_le_05": null
+        },
+        "dense": {
+          "fastest_ms_at_rmse_le_005": 0.03418334138890108,
+          "lowest_rmse_at_ms_le_05": 0.004772465841889918
+        },
+        "top2": {
+          "fastest_ms_at_rmse_le_005": null,
+          "lowest_rmse_at_ms_le_05": 0.012530626422387461
+        },
+        "compose": {
+          "fastest_ms_at_rmse_le_005": 0.03235833719372749,
+          "lowest_rmse_at_ms_le_05": 0.0021828734670926377
+        },
+        "affine": {
+          "fastest_ms_at_rmse_le_005": 0.021575018763542175,
+          "lowest_rmse_at_ms_le_05": 0.0013265651687535778
+        },
+        "compose_projected": {
+          "fastest_ms_at_rmse_le_005": 0.042783329263329506,
+          "lowest_rmse_at_ms_le_05": 0.0021828734670926455
+        },
+        "oracle_midpoint": {
+          "fastest_ms_at_rmse_le_005": 0.020183331798762083,
+          "lowest_rmse_at_ms_le_05": 0.00012775460619762372
+        }
+      }
+    }
+  ]
+}

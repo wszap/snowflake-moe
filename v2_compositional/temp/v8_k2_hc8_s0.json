@@ -1,0 +1,82 @@
+{
+  "tag": "v8_k2_hc8_s0",
+  "config": {
+    "data": "data_25mb.txt",
+    "d": 64,
+    "n": 8,
+    "L": 1,
+    "h": 220,
+    "h_cell": 8,
+    "k": 2,
+    "chunk": 1,
+    "mem_budget": 256.0,
+    "context_mode": "direct",
+    "n_cells": 1,
+    "seq_len": 32,
+    "bs": 2,
+    "rank": 4,
+    "temp": 5.0,
+    "n_head": 4,
+    "scaffold_top_k": 32,
+    "select_mode": "soft",
+    "shared_mult": 4,
+    "lr": 0.0003,
+    "max_steps": 3,
+    "warmup_steps": 1,
+    "clip_grad_norm": 0.0,
+    "aux_loss": false,
+    "seed": 0,
+    "tag": null,
+    "outdir": "temp",
+    "no_bf16": false,
+    "fix_mojibake": false,
+    "no_leak_check": true,
+    "save_ckpt": null,
+    "dispatch": "grouped",
+    "soft_sdpa": true,
+    "sample_diagnostics": true
+  },
+  "vocab_size": 101,
+  "params": 89447,
+  "start_loss": 4.729811191558838,
+  "final_loss": 4.524545669555664,
+  "val_loss": 4.635816049575806,
+  "ppl": 103.11202819838559,
+  "eff_organs_last": 2.1402292251586914,
+  "var_norm_last": 0.3788980543613434,
+  "gate_last": -0.0005840139929205179,
+  "H2": "pass",
+  "elapsed_sec": 0.03391718864440918,
+  "composed_width": 236,
+  "training_contract": {
+    "schedule": "linear_warmup_then_cosine_to_10pct",
+    "total_steps": 3,
+    "peak_lr": 0.0003,
+    "warmup_steps": 1,
+    "adamw_betas": [
+      0.9,
+      0.95
+    ],
+    "bf16": false,
+    "global_grad_clip_norm": 0.0,
+    "auxiliary_loss_enabled": false
+  },
+  "history": [
+    {
+      "step": 0,
+      "loss": 4.729811191558838,
+      "lr": 0.0003,
+      "eff": 2.1729588508605957,
+      "var_norm": 0.37255722284317017,
+      "gate": 0.0
+    },
+    {
+      "step": 2,
+      "loss": 4.524545669555664,
+      "lr": 0.000165,
+      "eff": 2.1402292251586914,
+      "var_norm": 0.3788980543613434,
+      "gate": -0.0005840139929205179
+    }
+  ]
+}

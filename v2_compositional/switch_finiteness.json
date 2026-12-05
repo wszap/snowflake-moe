@@ -1,0 +1,42 @@
+{
+  "eps": 1e-06,
+  "shape": {
+    "d": 16,
+    "n": 6,
+    "h": 8,
+    "h_cell": 4,
+    "k": 2,
+    "seq_len": 8
+  },
+  "rows": [
+    {
+      "direction": 0,
+      "numeric": -85.56627522793292,
+      "analytic": -85.56627523393885,
+      "abs_diff": 6.005933528285823e-09,
+      "rel_diff": 7.019042855220183e-11
+    },
+    {
+      "direction": 1,
+      "numeric": -289.8461637945715,
+      "analytic": -289.8461637975395,
+      "abs_diff": 2.967965428979369e-09,
+      "rel_diff": 1.0239795449052495e-11
+    },
+    {
+      "direction": 2,
+      "numeric": 749.5132566965879,
+      "analytic": 749.5132566895306,
+      "abs_diff": 7.057224138407037e-09,
+      "rel_diff": 9.415742917713777e-12
+    },
+    {
+      "direction": 3,
+      "numeric": 82.74878979275258,
+      "analytic": 82.74878979391443,
+      "abs_diff": 1.1618510598054854e-09,
+      "rel_diff": 1.404070153411393e-11
+    }
+  ],
+  "note": "payload payloads use only the top-k rows of E1/E2; the test is a full-parameter directional derivative, not a per-entry gradcheck"
+}

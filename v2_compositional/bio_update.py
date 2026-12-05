@@ -370,9 +370,18 @@ class BioUpdate:
         home = (self.phi.clamp(min=EPS).log() - self.phi0.log())
         logits = self.phi.clamp(min=EPS).log() + self.eta_phi * (signal - self.kappa * home)
         raw_phi = torch.softmax(logits, dim=0)
-        projected = capped_simplex(
-            raw_phi.detach().cpu().tolist(), self.phi0.detach().cpu().tolist(), self.trust
-        )
+        if getattr(self, "fixed_shared_budget", False):
+            if self.keys[0] != "shared" or len(self.keys) < 3:
+                raise ValueError("fixed shared budget requires shared first and multiple cells")
+            shared = self.phi0[0].item()
+            rest = 1.0 - shared
+            cells = capped_simplex(torch.softmax(logits[1:], dim=0).tolist(),
+                                   (self.phi0[1:] / rest).tolist(), self.trust)
+            projected = [shared] + [rest * v for v in cells]
+        else:
+            projected = capped_simplex(
+                raw_phi.detach().cpu().tolist(), self.phi0.detach().cpu().tolist(), self.trust
+            )
         self.phi = torch.tensor(projected, dtype=torch.float64, device=self.device)
         scales = self.phi / self.phi0
         budget_gap = float((self.phi0 * scales).sum().item() - 1.0)

@@ -26,6 +26,8 @@
 
 ## 实验与复现
 
+- [拼专家速度与同骨架对照](EXPERT_SPEED_EXPERIMENTS.md)
+
 - [`EXPERIMENT_PROTOCOL.md`](EXPERIMENT_PROTOCOL.md)：实验协议
 - [`EXPERIMENT_LOG.md`](EXPERIMENT_LOG.md)：按时间记录的实验日志
 - [`MoE六个失败模式.md`](MoE六个失败模式.md)：失败模式和反例

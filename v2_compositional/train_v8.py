@@ -13,9 +13,10 @@
 显存说明（重要）：
   E1[topi] 的形状是 [C, k, d, h_cell]，C 是 chunk 数。
   chunk=1 时 C=B*T，会炸显存；chunk=32 时 C=B*T/32，可控。
-  所以默认 chunk=32 —— 同一段文本共用一组专家，这也正是原设计的语义。
+  因果语言模型默认 chunk=1。chunk>1 会让块开头的 token 看到同块后文。
 """
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -54,8 +55,143 @@ def build_v8(a, vocab_size, device):
                 seed=a.seed * 1000 + li * 10 + ci,
                 mem_budget_mb=a.mem_budget,
                 context_mode=a.context_mode,
+                # 修正开关（缺省即旧行为，故旧脚本无需改动）
+                gate_mode=getattr(a, "gate_mode", "shared"),
+                gate_init=getattr(a, "gate_init", 0.0),
+                router_temp_anneal=getattr(a, "router_temp_anneal", False),
+                tau_init=getattr(a, "tau_init", 2.0),
+                tau_final=getattr(a, "tau_final", 0.5),
+                tau_schedule=getattr(a, "tau_schedule", "linear"),
+                tau_learnable=getattr(a, "tau_learnable", False),
             ).to(device)
+            model.layers[li][ci].dispatch = getattr(a, "dispatch", "gather")
+            model.layers[li][ci].composition = getattr(a, "composition", "parallel")
+            model.layers[li][ci].balance_weight = getattr(a, "balance_weight", 0.)
+            model.layers[li][ci].orthogonal_weight = getattr(a, "orthogonal_weight", 0.)
+        model.scaffolds[li].soft_sdpa = getattr(a, "soft_sdpa", False)
     return model
+
+
+def _cells(model):
+    """展平所有细胞（拼专家实例）。"""
+    out = []
+    for layer in model.layers:
+        for cell in layer:
+            out.append(cell)
+    return out
+
+
+def _is_expert_param(name):
+    """专家载荷参数：E1 / E2（每忆点的输入/输出映射）。"""
+    return name.endswith(".E1") or name.endswith(".E2")
+
+
+def grad_norm_split(model):
+    """诊断 ③：‖∇expert‖ 与 ‖∇shared‖，返回 (expert, shared, ratio)。
+
+    expert = E1/E2 载荷；shared = 共享基底 / 路由 key / 嵌入 / 核架 / head / gate。
+    """
+    e2 = 0.0
+    s2 = 0.0
+    for name, p in model.named_parameters():
+        if p.grad is None:
+            continue
+        g = p.grad.detach()
+        v = float(g.pow(2).sum())
+        if _is_expert_param(name):
+            e2 += v
+        else:
+            s2 += v
+    e, s = math.sqrt(e2), math.sqrt(s2)
+    return e, s, (e / s if s > 0 else float("inf"))
+
+
+def gram_eff_rank(cell, energy=0.90):
+    """诊断 ②：专家权重 Gram 的有效秩（主成分累计能量达 energy 所需维数）。
+
+    做法：把第 i 个专家的 E1_i[d,h] 与 E2_i[h,d] 展平成向量，堆成 X[n, p]，
+    求 Gram = X Xᵀ [n, n]，取特征值降序累计能量首次 ≥ energy 的维数 m。
+    返回 (m, m/n, 首成分能量占比)。另给出「去均值」版本 m_c（去掉公共方向后
+    还剩多少个独立专家方向），用于区分“只是共享均值方向”与“真分化”。
+    """
+    with torch.no_grad():
+        X = torch.cat([cell.E1.reshape(cell.n, -1),
+                       cell.E2.reshape(cell.n, -1)], dim=1).double()
+
+        def _rank(M):
+            G = M @ M.T
+            ev = torch.linalg.eigvalsh(G).clamp_min(0.0).flip(0)
+            tot = ev.sum().clamp_min(1e-12)
+            cum = torch.cumsum(ev, 0) / tot
+            m = int((cum < energy).sum().item()) + 1
+            m = max(1, min(m, cell.n))
+            return m, float(ev[0] / tot)
+
+        m_raw, top_share = _rank(X)
+        m_cen, _ = _rank(X - X.mean(0, keepdim=True))
+    return m_raw, m_raw / float(cell.n), m_cen, top_share
+
+
+def purity_stats(model):
+    """诊断 ①：路由纯度 P = mean_tokens(Σ_i w_i²)。
+
+    需要在 forward 时开了 sample_diagnostics 才有 cell._last_mix。
+    返回 (purity_full, purity_topk)；purity_full 与 eff_organs 互为倒数。
+    """
+    full, topk = [], []
+    for cell in _cells(model):
+        w = getattr(cell, "_last_mix", None)
+        if w is None:
+            continue
+        wd = w.detach().float()
+        full.append(float((wd * wd).sum(-1).mean()))
+        tk, _ = wd.topk(min(cell.k, wd.shape[-1]), dim=-1)
+        tk = tk / tk.sum(-1, keepdim=True).clamp_min(1e-9)
+        topk.append(float((tk * tk).sum(-1).mean()))
+    if not full:
+        return None, None
+    return sum(full) / len(full), sum(topk) / len(topk)
+
+
+def init_fingerprint(model):
+    """同起点审计：只对公共参数（排除新增的 gate/log_tau）求指纹。"""
+    md = hashlib.sha256()
+    for name, p in sorted(model.named_parameters()):
+        if name.endswith(".gate") or name.endswith(".log_tau"):
+            continue
+        md.update(name.encode("utf-8"))
+        md.update(p.detach().cpu().contiguous().numpy().tobytes())
+    return md.hexdigest()[:16]
+
+
+def build_optimizer(model, base_lr, betas, expert_lr_scale=1.0,
+                    expert_lr=0.0, weight_decay=0.01):
+    """修正项 3：专家分组学习率。
+
+    expert_lr_scale == 1.0 且 expert_lr <= 0 → 退化为旧的单一 param_group。
+    否则建两个 group：专家载荷用独立 lr（= expert_lr 或 base_lr×scale），
+    主干（共享基底/路由/嵌入/核架/head/gate）保持 base_lr。
+    """
+    use_groups = (expert_lr_scale != 1.0) or (expert_lr > 0)
+    if not use_groups:
+        return torch.optim.AdamW(model.parameters(), lr=base_lr,
+                                 weight_decay=weight_decay, betas=betas), None
+    g_exp, g_rest = [], []
+    for name, p in model.named_parameters():
+        (g_exp if _is_expert_param(name) else g_rest).append(p)
+    target = expert_lr if expert_lr > 0 else base_lr * expert_lr_scale
+    groups = [
+        {"params": g_rest, "lr": base_lr, "_scale": 1.0},
+        {"params": g_exp, "lr": target,
+         "_scale": (target / base_lr if base_lr else 1.0)},
+    ]
+    opt = torch.optim.AdamW(groups, lr=base_lr,
+                            weight_decay=weight_decay, betas=betas)
+    info = {"base_lr": base_lr, "expert_lr": target,
+            "expert_lr_scale": (target / base_lr if base_lr else 1.0),
+            "n_expert_params": sum(p.numel() for p in g_exp),
+            "n_trunk_params": sum(p.numel() for p in g_rest)}
+    return opt, info
 
 
 def main():
@@ -98,12 +234,59 @@ def main():
     ap.add_argument("--fix-mojibake", action="store_true")
     ap.add_argument("--no-leak-check", action="store_true")
     ap.add_argument("--save-ckpt", default=None)
+    ap.add_argument("--dispatch", choices=["gather", "grouped"], default="gather")
+    ap.add_argument("--composition", choices=["parallel", "cross", "tandem", "cross_tandem"], default="parallel")
+    ap.add_argument("--balance-weight", type=float, default=0.)
+    ap.add_argument("--orthogonal-weight", type=float, default=0.)
+    ap.add_argument("--soft-sdpa", action=argparse.BooleanOptionalAction, default=None,
+                    help="use causal SDPA for soft selection (default on CUDA)")
+    ap.add_argument("--sample-diagnostics", action="store_true",
+                    help="record routing audits and update their EMAs only at log steps")
+    # ================= 修正实验开关（全部默认关闭 ⇒ 旧行为）=================
+    fg = ap.add_argument_group("fix-1 per-expert gate")
+    fg.add_argument("--gate-mode", choices=["shared", "per_expert"],
+                    default="shared",
+                    help="shared=旧的单一共享标量门(默认)；per_expert=每个忆点独立门向量")
+    fg.add_argument("--gate-init", type=float, default=0.0,
+                    help="per_expert 模式下各门初值（0=严格恒等起点）")
+
+    ft = ap.add_argument_group("fix-2 router temperature")
+    ft.add_argument("--router-temp-anneal", action="store_true",
+                    help="开启路由温度退火：logits 先除以 τ，τ 按进度从 tau-init 到 tau-final")
+    ft.add_argument("--tau-init", type=float, default=2.0)
+    ft.add_argument("--tau-final", type=float, default=0.5)
+    ft.add_argument("--tau-schedule", choices=["linear", "exp"], default="linear")
+    ft.add_argument("--tau-learnable", action="store_true",
+                    help="温度可学习：τ_eff = 退火基准 × exp(log_tau)，log_tau 初值 0")
+
+    fl = ap.add_argument_group("fix-3 grouped expert lr")
+    fl.add_argument("--expert-lr-scale", type=float, default=1.0,
+                    help="专家载荷 lr 相对主干的倍数（1.0=关闭分组，走旧单 group）")
+    fl.add_argument("--expert-lr", type=float, default=0.0,
+                    help="专家载荷的绝对 lr（>0 时覆盖 --expert-lr-scale 推出的值）")
+
+    fd = ap.add_argument_group("diagnostics")
+    fd.add_argument("--diag-every", type=int, default=10,
+                    help="每多少步记录一次三项诊断指标（0=关闭）")
+    fd.add_argument("--paired-data", action="store_true",
+                    help="用 (batch-seed, step) 派生每步数据，保证不同配置拿到完全相同的 batch")
+    fd.add_argument("--batch-seed", type=int, default=700001)
+    fd.add_argument("--load-init", default=None,
+                    help="载入统一初始 checkpoint（strict=False，仅允许 gate/log_tau 差异）")
+    fd.add_argument("--save-init", default=None)
+    fd.add_argument("--cpu-threads", type=int, default=0)
     a = ap.parse_args()
+    if a.composition != "parallel" and a.dispatch == "grouped":
+        ap.error("cross and tandem composition require ordered slots; select gather")
+    if min(a.balance_weight, a.orthogonal_weight) < 0:
+        ap.error("regularization weights must be nonnegative")
 
     device_obj = resolve_device("auto")
-    configure_runtime(device_obj, a.seed)
+    configure_runtime(device_obj, a.seed, cpu_threads=a.cpu_threads)
     device = str(device_obj)
-    bf16 = (device_obj.type == "cuda") and (not a.no_bf16)
+    if a.soft_sdpa is None:
+        a.soft_sdpa = device_obj.type == "cuda"
+    bf16 = device_obj.type == "cuda" and not a.no_bf16 and torch.cuda.is_bf16_supported()
     max_steps = a.max_steps
     tag = a.tag or ("v8_k%d_hc%d_s%d" % (a.k, a.h_cell, a.seed))
 
@@ -124,6 +307,29 @@ def main():
     if vocab_size == 0:
         raise RuntimeError("vocab=0 —— 数据是空的，别往下跑")
 
+    # ---------------- 同起点保障：统一初始 checkpoint ----------------
+    init_fp = init_fingerprint(model)
+    if a.save_init:
+        os.makedirs(os.path.dirname(os.path.abspath(a.save_init)),
+                    exist_ok=True)
+        torch.save(model.state_dict(), a.save_init)
+        print("[init] 已保存统一初始权重 %s  fp=%s" % (a.save_init, init_fp),
+              flush=True)
+    if a.load_init:
+        sd = torch.load(a.load_init, map_location=device, weights_only=True)
+        # gate 的形状随 gate_mode 变（[1] 或 [n]），log_tau 只在可学习时存在，
+        # 这两类键一律由本配置自行初始化，不进 strict 校验。
+        _skip = [k for k in sd if k.endswith(".gate") or k.endswith(".log_tau")]
+        sd = {k: v for k, v in sd.items() if k not in _skip}
+        missing, unexpected = model.load_state_dict(sd, strict=False)
+        bad = [k for k in list(missing) + list(unexpected)
+               if not (k.endswith(".gate") or k.endswith(".log_tau"))]
+        if bad:
+            raise RuntimeError("初始 checkpoint 与模型结构不匹配: %s" % bad)
+        init_fp = init_fingerprint(model)
+        print("[init] 载入统一初始权重 %s  fp=%s  (本配置自建的键: %d 个)"
+              % (a.load_init, init_fp, len(_skip)), flush=True)
+
     if not a.no_leak_check:
         print("\n[check] 因果泄漏自检 ...", flush=True)
         ok = leak_check(model, vocab_size=vocab_size,
@@ -133,19 +339,50 @@ def main():
             return
 
     betas = (0.9, 0.95)
-    opt = torch.optim.AdamW(model.parameters(), lr=a.lr,
-                            weight_decay=0.01, betas=betas)
+    opt, lr_group_info = build_optimizer(
+        model, a.lr, betas,
+        expert_lr_scale=a.expert_lr_scale, expert_lr=a.expert_lr)
+    if lr_group_info:
+        print("[fix-3] 专家分组 lr: expert=%s trunk=%s  (专家参数 %s / 主干 %s)"
+              % (format(lr_group_info["expert_lr"], ".2e"),
+                 format(lr_group_info["base_lr"], ".2e"),
+                 format(lr_group_info["n_expert_params"], ","),
+                 format(lr_group_info["n_trunk_params"], ",")), flush=True)
+    else:
+        print("[fix-3] 关闭（单一 param_group，等价旧实现）", flush=True)
+    print("[fix-1] gate_mode=%s (门参数 %d 个)" % (a.gate_mode,
+          sum(int(c.gate.numel()) for c in _cells(model))), flush=True)
+    print("[fix-2] temp_anneal=%s tau %s→%s schedule=%s learnable=%s"
+          % (a.router_temp_anneal, a.tau_init, a.tau_final,
+             a.tau_schedule, a.tau_learnable), flush=True)
 
     model.train()
     t0 = time.time()
     hist = []
+    diag_hist = []
     start_loss, final_loss = None, None
 
     for step in range(max_steps):
         lr = cosine_with_warmup(step, max_steps, a.lr, a.warmup_steps)
         for g in opt.param_groups:
-            g["lr"] = lr
+            g["lr"] = lr * g.get("_scale", 1.0)
 
+        # 修正项 2：把退火进度广播给每个细胞（τ 已在 forward 内生效）
+        if a.router_temp_anneal:
+            frac = step / max(1, max_steps - 1)
+            for cell in _cells(model):
+                cell.set_tau_progress(frac)
+
+        logging_step = step % 10 == 0 or step == max_steps - 1
+        diag_step = (a.diag_every > 0 and
+                     (step % a.diag_every == 0 or step == max_steps - 1))
+        if a.sample_diagnostics or diag_step:
+            for layer in model.layers:
+                for cell in layer:
+                    cell.sample_diagnostics = logging_step or diag_step
+        # 配对数据：同一 (batch_seed, step) ⇒ 所有配置拿到逐元素相同的 batch
+        if a.paired_data:
+            torch.manual_seed(a.batch_seed * 1000003 + step)
         x, y = get_batch("train")
         x, y = x.to(device), y.to(device)
 
@@ -155,6 +392,9 @@ def main():
                                y.view(-1))
 
         hs = model.heal_sum()
+        for cell in _cells(model):
+            if cell.regularization is not None:
+                loss = loss + cell.regularization
         if a.aux_loss and hs is not None:
             loss = loss + hs
 
@@ -162,14 +402,41 @@ def main():
         loss.backward()
         if a.clip_grad_norm > 0:
             torch.nn.utils.clip_grad_norm_(model.parameters(), a.clip_grad_norm)
+        # 诊断 ③：梯度标度比（在 opt.step 之前采样，反映本步真实梯度）
+        g_exp = g_sh = g_ratio = None
+        if diag_step:
+            g_exp, g_sh, g_ratio = grad_norm_split(model)
         opt.step()
 
-        lv = loss.item()
-        if start_loss is None:
-            start_loss = lv
-        final_loss = lv
+        if diag_step:
+            p_full, p_topk = purity_stats(model)
+            _cells_all = _cells(model)
+            ref = _cells_all[0]
+            m_raw, m_ratio, m_cen, top_share = gram_eff_rank(ref)
+            taus = [float(torch.as_tensor(c.current_tau()).detach()) for c in _cells_all]
+            gates = torch.cat([c.gate.detach().reshape(-1).float()
+                               for c in _cells_all])
+            diag_hist.append({
+                "step": step,
+                "loss": float(loss.item()),
+                "purity_full": p_full,
+                "purity_topk": p_topk,
+                "eff_organs_from_purity": (1.0 / p_full if p_full else None),
+                "gram_rank": m_raw, "gram_rank_ratio": m_ratio,
+                "gram_rank_centered": m_cen,
+                "gram_top_energy_share": top_share,
+                "grad_expert": g_exp, "grad_shared": g_sh,
+                "grad_ratio": g_ratio,
+                "tau_mean": (sum(taus) / len(taus)) if taus else None,
+                "gate_mean": float(gates.mean()), "gate_std": float(gates.std(unbiased=False)),
+                "gate_min": float(gates.min()), "gate_max": float(gates.max()),
+            })
 
-        if step % 10 == 0 or step == max_steps - 1:
+        if logging_step:
+            lv = loss.item()
+            if start_loss is None:
+                start_loss = lv
+            final_loss = lv
             eff = diag.get("eff_organs")
             eff_s = "%.1f" % float(eff) if eff is not None else "-"
             vn = diag.get("wiring_var_norm")
@@ -184,6 +451,9 @@ def main():
                          "gate": float(gt) if gt is not None else None})
 
     elapsed = time.time() - t0
+    # 配对模式下评估也用固定种子，保证各配置的 val 采样完全一致
+    if a.paired_data:
+        torch.manual_seed(a.batch_seed * 1000003 + max_steps + 99991)
     val_loss = evaluate(model, get_batch, 20, device, bf16)
 
     def _last(key):
@@ -198,6 +468,36 @@ def main():
     h2 = "pass" if (vn_last is not None and vn_last > 0.05) else \
          ("n/a" if vn_last is None else "fail")
 
+    os.makedirs(a.outdir, exist_ok=True)
+
+    def _diag_mean(key, last_k=10):
+        vals = [d[key] for d in diag_hist[-last_k:] if d.get(key) is not None]
+        return (sum(vals) / len(vals)) if vals else None
+
+    def _diag_last(key):
+        for d in reversed(diag_hist):
+            if d.get(key) is not None:
+                return d[key]
+        return None
+
+    diag_summary = {
+        "purity_full_last": _diag_last("purity_full"),
+        "purity_topk_last": _diag_last("purity_topk"),
+        "purity_full_tail10": _diag_mean("purity_full"),
+        "purity_topk_tail10": _diag_mean("purity_topk"),
+        "gram_rank_last": _diag_last("gram_rank"),
+        "gram_rank_ratio_last": _diag_last("gram_rank_ratio"),
+        "gram_rank_centered_last": _diag_last("gram_rank_centered"),
+        "gram_rank_tail10": _diag_mean("gram_rank"),
+        "grad_ratio_last": _diag_last("grad_ratio"),
+        "grad_ratio_tail10": _diag_mean("grad_ratio"),
+        "tau_last": _diag_last("tau_mean"),
+        "gate_std_last": _diag_last("gate_std"),
+        "gate_mean_last": _diag_last("gate_mean"),
+        "gram_top_energy_share_last": _diag_last("gram_top_energy_share"),
+        "n_points": len(diag_hist),
+    }
+
     print("\n" + "=" * 70)
     print("  [%s] 完成" % tag)
     print("    起始 loss = %.4f" % start_loss)
@@ -206,17 +506,35 @@ def main():
     print("    eff_organs(末) = %s" % eff_last)
     print("    var_norm(末)   = %s   -> H2 %s  (阈值 0.05)" % (vn_last, h2))
     print("    gate(末)       = %s   <- 若仍≈0，说明模型没启用拼装" % gt_last)
-    print("    参数量 = %s   用时 = %.1fs" % (format(params, ","), elapsed))
+    print("    purity(全) = %s   purity(topk) = %s"
+          % (diag_summary["purity_full_last"], diag_summary["purity_topk_last"]))
+    print("    gram 有效秩 = %s  (去均值 %s)  首成分能量占比 = %s"
+          % (diag_summary["gram_rank_last"],
+             diag_summary["gram_rank_centered_last"],
+             diag_summary["gram_top_energy_share_last"]))
+    print("    grad 比 ||d_exp||/||d_shared|| = %s   tau = %s"
+          % (diag_summary["grad_ratio_last"], diag_summary["tau_last"]))
+    print("    参数量 = %s   用时 = %.1fs (%.2f steps/s)"
+          % (format(params, ","), elapsed,
+             (max_steps / elapsed if elapsed else 0)))
     print("    ln(vocab) = %.4f" % math.log(vocab_size))
     print("=" * 70)
 
-    os.makedirs(a.outdir, exist_ok=True)
     rec = {
         "tag": tag, "config": vars(a), "vocab_size": vocab_size,
         "params": params, "start_loss": start_loss, "final_loss": final_loss,
         "val_loss": val_loss, "ppl": math.exp(val_loss),
         "eff_organs_last": eff_last, "var_norm_last": vn_last,
         "gate_last": gt_last, "H2": h2, "elapsed_sec": elapsed,
+        "max_steps": max_steps, "steps_per_sec": (max_steps / elapsed if elapsed else None),
+        "init_fingerprint": init_fp,
+        "lr_groups": lr_group_info,
+        "fixes": {"gate_mode": a.gate_mode,
+                  "router_temp_anneal": a.router_temp_anneal,
+                  "expert_lr_scale": (lr_group_info["expert_lr_scale"]
+                                      if lr_group_info else 1.0)},
+        "diag_summary": diag_summary,
+        "diagnostics": diag_hist,
         "composed_width": a.k * a.h_cell + a.h,
         "training_contract": comparison_contract(
             max_steps, a.lr, a.warmup_steps, betas, bf16,

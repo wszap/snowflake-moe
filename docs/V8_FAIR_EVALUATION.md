@@ -1,5 +1,7 @@
 # v8 非线性拼专家：下一轮可证伪实验
 
+本机 [1,000 步原始曲线](../v2_compositional/speed_curves_cpu.json) 和 [3,000 步原始曲线](../v2_compositional/speed_curves_3000_cpu.json) 各有四种模型、十个配对种子。前者每次训练使用 64,000 个 token，后者使用 192,000 个。对应汇总见[实测报告](EXPERT_SPEED_EXPERIMENTS.md)。旧 V100 五种子记录为 1,000 步。
+
 ## 已修正的前提
 
 历史 v3–v8 数字不能再用于宣称架构优劣：Snowflake 脚本在总步数的前 10% 就把学习率衰减至底值，
